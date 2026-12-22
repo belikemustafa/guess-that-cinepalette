@@ -277,11 +277,18 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--surface);
-  padding: 14px;
+  padding: 13px 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   animation: fadeUp 0.24s var(--ease) both;
+}
+
+@media (min-width: 480px) {
+  .guess-card {
+    padding: 16px;
+    gap: 12px;
+  }
 }
 
 .guess-card.is-latest {
@@ -299,54 +306,141 @@
   }
 }
 
-.guess-card-head {
+.guess-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.guess-card-title-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-}
-
-.guess-card-poster {
-  width: 42px;
-  height: 62px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.guess-card-title-wrap {
-  min-width: 0;
-  flex: 1;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .guess-card-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.15;
   color: var(--text);
+  min-width: 0;
 }
 
-.guess-card-sub {
-  margin: 3px 0 0;
-  font-size: 12px;
-  color: var(--text-secondary);
+@media (min-width: 480px) {
+  .guess-card-title {
+    font-size: 22px;
+  }
 }
 
 .guess-num-badge {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-muted);
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-2);
   flex-shrink: 0;
 }
 
-/* Mobile-First Balanced 6-Col Tile Grid -> Desktop 12-Col Grid */
+.genre-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.genre-chip {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.3;
+}
+
+.genre-chip.is-match {
+  background: var(--match-bg);
+  border-color: var(--match-border);
+  color: var(--match-text);
+}
+
+/* Poster on Left + 3x2 Hero Tile Grid on Right (Exact Matching Height) */
+.card-hero-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+@media (min-width: 400px) {
+  .card-hero-row {
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (min-width: 560px) {
+  .card-hero-row {
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+.card-poster-col {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.card-poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-poster-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.hero-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (min-width: 560px) {
+  .hero-tiles-grid {
+    gap: 8px;
+  }
+}
+
+.hero-span-1 {
+  grid-column: span 1;
+}
+
+.hero-span-2 {
+  grid-column: span 2;
+}
+
+/* Extra Custom Tiles Row (Only when user adds tiles beyond the 5 hero tiles) */
 .tiles-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -370,35 +464,32 @@
 @media (min-width: 640px) {
   .tiles-grid {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    grid-auto-rows: minmax(66px, auto);
-    grid-auto-flow: dense;
     gap: 8px;
   }
-
-  .tile-span-normal {
-    grid-column: span 4;
-  }
-
-  .tile-span-half {
-    grid-column: span 3;
-  }
-
+  .tile-span-normal { grid-column: span 4; }
+  .tile-span-half { grid-column: span 3; }
   .tile-span-wide,
-  .tile-span-tall {
-    grid-column: span 6;
-  }
+  .tile-span-tall { grid-column: span 6; }
 }
 
 .attr-tile {
-  padding: 9px 10px;
+  padding: 6px 5px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-2);
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 3px;
-  min-height: 58px;
+  min-width: 0;
+}
+
+@media (min-width: 480px) {
+  .attr-tile {
+    padding: 8px 8px;
+  }
 }
 
 .attr-tile.is-match {
@@ -414,223 +505,291 @@
 }
 
 .attr-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.72;
+  opacity: 0.7;
+  line-height: 1.1;
+}
+
+@media (min-width: 480px) {
+  .attr-label {
+    font-size: 9.5px;
+  }
 }
 
 .attr-val {
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.2;
   word-break: break-word;
 }
 
-.attr-val.mono {
-  font-size: 13px;
+@media (min-width: 420px) {
+  .attr-val {
+    font-size: 13.5px;
+  }
 }
 
-/* Studio Logo Badge (Matte light pill ensures dark TMDB logos read crisply in dark mode) */
-.studio-tile-row {
+.attr-val.mono {
+  font-size: 12px;
+}
+
+@media (min-width: 420px) {
+  .attr-val.mono {
+    font-size: 13px;
+  }
+}
+
+.tile-arrow {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* Studio Tile with Clean Centered Logo (Inverted crisp white on dark, charcoal on light) */
+.attr-tile-studio {
+  gap: 4px;
+}
+
+.studio-logo-slot {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 2px;
-  min-width: 0;
-}
-
-.studio-logo-badge {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  height: 28px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: rgba(248, 246, 242, 0.94);
-  border: 1px solid rgba(20, 18, 15, 0.1);
-  flex-shrink: 0;
+  min-height: 24px;
+  max-width: 100%;
+  padding: 0 6px;
 }
 
-.studio-logo-img {
-  max-height: 18px;
-  max-width: 68px;
+.studio-logo-mark {
+  max-height: 26px;
+  max-width: 104px;
   width: auto;
   height: auto;
   object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
 }
 
-.studio-monogram {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+@media (min-width: 480px) {
+  .studio-logo-mark {
+    max-height: 30px;
+    max-width: 124px;
+  }
 }
 
-.genre-row {
+:root[data-theme='light'] .studio-logo-mark {
+  filter: brightness(0);
+  opacity: 0.84;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] .studio-logo-mark {
+    filter: brightness(0);
+    opacity: 0.84;
+  }
+}
+
+/* Single-Row Bottom Cast & Crew Portrait Strip */
+.credits-strip {
   display: flex;
-  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
-.genre-chip {
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.genre-chip.is-match {
-  background: var(--match-bg);
-  border-color: var(--match-border);
-  color: var(--match-text);
-}
-
-/* Credits Grid with Circular Headshots */
-.credits-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.credit-cell-lead,
-.credit-cell-supporting {
-  grid-column: span 2;
-}
-
-@media (min-width: 640px) {
-  .credits-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .credit-cell-lead {
-    grid-column: span 1;
-  }
-
-  .credit-cell-supporting {
-    grid-column: span 3;
+@media (min-width: 480px) {
+  .credits-strip {
+    gap: 12px;
+    padding-top: 12px;
   }
 }
 
-.credit-cell {
-  padding: 9px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+.credits-group {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
-.credit-cell.is-match {
-  background: var(--match-bg);
-  border-color: var(--match-border);
-  color: var(--match-text);
-}
-
-.credit-cell.is-close {
-  background: var(--close-bg);
-  border-color: var(--close-border);
-  color: var(--close-text);
-}
-
-.person-row {
-  display: flex;
-  align-items: center;
+.credits-group-primary {
+  flex-direction: row;
+  align-items: flex-start;
   gap: 8px;
-  min-width: 0;
-}
-
-.person-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center 20%;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
   flex-shrink: 0;
 }
 
-.person-avatar-sm {
-  width: 22px;
-  height: 22px;
+@media (min-width: 420px) {
+  .credits-group-primary {
+    gap: 12px;
+  }
 }
 
-.person-avatar-fallback {
-  display: inline-flex;
+.credits-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.credits-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+  margin: 2px 1px;
+  flex-shrink: 0;
+}
+
+.credits-group-supporting {
+  flex: 1;
+  min-width: 0;
+}
+
+.credits-col-label {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+@media (min-width: 420px) {
+  .credits-col-label {
+    font-size: 9px;
+  }
+}
+
+.supporting-portraits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  justify-items: center;
+}
+
+@media (min-width: 420px) {
+  .supporting-portraits {
+    gap: 8px;
+  }
+}
+
+.portrait-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 46px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 400px) {
+  .portrait-item {
+    width: 52px;
+  }
+}
+
+@media (min-width: 560px) {
+  .portrait-item {
+    width: 64px;
+  }
+}
+
+.portrait-ring {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
-.person-avatar-sm.person-avatar-fallback {
-  font-size: 9px;
+@media (min-width: 400px) {
+  .portrait-ring {
+    width: 42px;
+    height: 42px;
+  }
 }
 
-.credit-names {
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@media (min-width: 560px) {
+  .portrait-ring {
+    width: 48px;
+    height: 48px;
+  }
 }
 
-.supporting-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
 }
 
-.cast-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px 3px 3px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  max-width: 100%;
+.portrait-item.is-miss .portrait-img {
+  filter: grayscale(100%) contrast(1.04);
+  opacity: 0.82;
 }
 
-.cast-pill.is-match {
-  background: var(--match-bg);
+.portrait-item.is-match .portrait-ring {
   border-color: var(--match-border);
-  color: var(--match-text);
+  border-width: 2px;
 }
 
-.cast-pill.is-close {
-  background: var(--close-bg);
+.portrait-item.is-close .portrait-ring {
   border-color: var(--close-border);
-  color: var(--close-text);
+  border-width: 2px;
 }
 
-.cast-pill-name {
-  font-size: 12px;
+.portrait-fallback {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.portrait-name {
+  font-size: 10px;
   font-weight: 500;
-  white-space: nowrap;
+  color: var(--text-secondary);
+  text-align: center;
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+@media (min-width: 480px) {
+  .portrait-name {
+    font-size: 11px;
+  }
+}
+
+.portrait-item.is-match .portrait-name {
+  color: var(--match-text);
+  font-weight: 600;
+}
+
+.portrait-item.is-close .portrait-name {
+  color: var(--close-text);
+  font-weight: 600;
+}
+
+.portrait-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  grid-column: 1 / -1;
 }
 
 /* ==========================================================================

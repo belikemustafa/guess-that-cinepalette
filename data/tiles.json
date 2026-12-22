@@ -1,13 +1,13 @@
 {
   "defaultTiles": [
     { "id": "tile-year", "field": "year", "label": "YEAR", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
-    { "id": "tile-boxoffice", "field": "boxOffice", "label": "BOX OFFICE", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-boxoffice", "field": "boxOffice", "label": "GROSS", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-imdb", "field": "imdbRating", "label": "SCORE", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
     { "id": "tile-rated", "field": "rated", "label": "RATED", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
-    { "id": "tile-imdb", "field": "imdbRating", "label": "IMDB", "size": "half", "prefix": "", "enabled": true, "builtIn": true },
-    { "id": "tile-letterboxd", "field": "letterboxdRating", "label": "LETTERBOXD", "size": "half", "prefix": "", "enabled": true, "builtIn": true },
     { "id": "tile-studio", "field": "studio", "label": "STUDIO", "size": "wide", "prefix": "", "enabled": true, "builtIn": true }
   ],
   "galleryPresets": [
+    { "field": "letterboxdRating", "label": "LETTERBOXD", "size": "half", "prefix": "", "cat": "Scores", "desc": "Letterboxd rating /5" },
     { "field": "rottenTomatoes", "label": "ROTTEN TOMATOES", "size": "half", "prefix": "", "cat": "Scores", "desc": "Tomatometer %" },
     { "field": "metacritic", "label": "METACRITIC", "size": "half", "prefix": "", "cat": "Scores", "desc": "Metascore /100" },
     { "field": "tmdbScore", "label": "TMDB SCORE", "size": "half", "prefix": "", "cat": "Scores", "desc": "TMDB rating /10" },

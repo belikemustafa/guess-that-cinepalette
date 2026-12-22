@@ -20,10 +20,10 @@ test('data/config.json has valid modes, formats, industries, and illustration st
   assert.deepEqual(cfg.columnPresets, [24, 60, 150, 300, 600, 900]);
 });
 
-test('data/tiles.json has 6 default tiles and 27 quick-add gallery presets', () => {
+test('data/tiles.json has 5 hero default tiles and 28 quick-add gallery presets', () => {
   const tiles = readJson('data/tiles.json');
-  assert.equal(tiles.defaultTiles.length, 6);
-  assert.equal(tiles.galleryPresets.length, 27);
+  assert.equal(tiles.defaultTiles.length, 5);
+  assert.equal(tiles.galleryPresets.length, 28);
   for (const t of tiles.defaultTiles) {
     assert.ok(t.id && t.field && t.label && t.size);
   }

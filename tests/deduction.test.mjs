@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateGuessAgainstTarget } from '../js/deduction.js';
+import { evaluateGuessAgainstTarget, formatLastName } from '../js/deduction.js';
 
 const target = {
   title: 'Inception',
@@ -66,4 +66,11 @@ test('evaluateGuessAgainstTarget detects cross-role cast match as close', () => 
   const ev = evaluateGuessAgainstTarget(guess, target);
   assert.equal(ev.leadStatus, 'close');
   assert.equal(ev.suppStatus, 'close');
+});
+
+test('formatLastName formats compact portrait captions cleanly', () => {
+  assert.equal(formatLastName('Christopher Nolan'), 'Nolan');
+  assert.equal(formatLastName('Joseph Gordon-Levitt'), 'Gordon-Levitt');
+  assert.equal(formatLastName('Robert Downey Jr.'), 'Downey Jr.');
+  assert.equal(formatLastName('Zendaya'), 'Zendaya');
 });

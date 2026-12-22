@@ -712,13 +712,67 @@ export function renderDeductionView() {
   }
 }
 
-function renderPersonAvatar(person, sizeClass = '') {
-  const safePhoto = sanitizeImageUrl(person?.photoUrl || '');
-  const initials = escapeHtml(getInitials(person?.name || '?'));
-  if (safePhoto) {
-    return `<img src="${escapeHtml(safePhoto)}" alt="" class="person-avatar ${sizeClass}" loading="lazy" />`;
+export function formatLastName(name) {
+  const clean = sanitizeDisplayText(name || '', 80);
+  if (!clean || clean === 'Unknown' || clean === 'Ensemble') return clean || '—';
+  const parts = clean.split(/\s+/);
+  if (parts.length === 1) return parts[0];
+  const last = parts[parts.length - 1];
+  if (/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(last) && parts.length >= 3) {
+    return `${parts[parts.length - 2]} ${last}`;
   }
-  return `<span class="person-avatar person-avatar-fallback ${sizeClass}" aria-hidden="true">${initials}</span>`;
+  return last;
+}
+
+function renderPortraitCell(person, status, extraClass = '') {
+  const fullName = sanitizeDisplayText(person?.name || 'Unknown', 80);
+  const shortName = formatLastName(fullName);
+  const safePhoto = sanitizeImageUrl(person?.photoUrl || '');
+  const initials = escapeHtml(getInitials(fullName));
+  const statusCls = status === 'match' ? 'is-match' : status === 'close' ? 'is-close' : 'is-miss';
+
+  return `
+    <div class="portrait-item ${statusCls} ${extraClass}" title="${escapeHtml(fullName)}">
+      <div class="portrait-ring">
+        ${
+          safePhoto
+            ? `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(fullName)}" class="portrait-img" loading="lazy" />`
+            : `<span class="portrait-fallback" aria-hidden="true">${initials}</span>`
+        }
+      </div>
+      <span class="portrait-name">${escapeHtml(shortName)}</span>
+    </div>
+  `;
+}
+
+function renderAttrTileHtml(tile, g, ev, safeStudioLogo, statusClass, isHero = false) {
+  const res = evalDynamicTile(tile, g, dedState.target, ev);
+  const spanClass = isHero
+    ? tile.field === 'studio' || tile.size === 'wide' || tile.size === 'tall'
+      ? 'hero-span-2'
+      : 'hero-span-1'
+    : `tile-span-${tile.size || 'normal'}`;
+  const prefix = tile.prefix ? `${escapeHtml(tile.prefix)} ` : '';
+  const arrow = res.arrow ? ` <span class="tile-arrow">${res.arrow}</span>` : '';
+
+  if (tile.field === 'studio') {
+    const logoHtml = safeStudioLogo
+      ? `<img src="${escapeHtml(safeStudioLogo)}" alt="${escapeHtml(res.val)}" class="studio-logo-mark" loading="lazy" />`
+      : `<span class="attr-val">${escapeHtml(res.val)}</span>`;
+    return `
+      <div class="attr-tile attr-tile-studio ${spanClass} ${statusClass(res.status)}" title="${escapeHtml(res.val)}">
+        <span class="attr-label">${escapeHtml(tile.label)}</span>
+        <div class="studio-logo-slot">${logoHtml}</div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="attr-tile ${spanClass} ${statusClass(res.status)}">
+      <span class="attr-label">${escapeHtml(tile.label)}</span>
+      <span class="attr-val${res.mono ? ' mono' : ''}">${prefix}${escapeHtml(res.val)}${arrow}</span>
+    </div>
+  `;
 }
 
 function buildGuessCardHtml(entry, idx, isLatest, activeTiles) {
@@ -728,103 +782,75 @@ function buildGuessCardHtml(entry, idx, isLatest, activeTiles) {
   const safeStudioLogo = sanitizeImageUrl(g.studioLogoUrl || '');
   const statusClass = (s) => (s === 'match' ? 'is-match' : s === 'close' ? 'is-close' : '');
 
-  const tilesHtml = activeTiles
-    .map((tile) => {
-      const res = evalDynamicTile(tile, g, dedState.target, ev);
-      const spanClass = `tile-span-${tile.size || 'normal'}`;
-      const prefix = tile.prefix ? `${escapeHtml(tile.prefix)} ` : '';
-      const arrow = res.arrow ? ` ${res.arrow}` : '';
+  // First 5 tiles fill the 3x2 grid flush beside the 2:3 poster; any additional custom tiles sit cleanly below
+  const heroTiles = activeTiles.slice(0, 5);
+  const extraTiles = activeTiles.slice(5);
 
-      if (tile.field === 'studio') {
-        const logoHtml = safeStudioLogo
-          ? `<span class="studio-logo-badge"><img src="${escapeHtml(safeStudioLogo)}" alt="" class="studio-logo-img" loading="lazy" /></span>`
-          : `<span class="studio-monogram" aria-hidden="true">${escapeHtml(getInitials(res.val))}</span>`;
-        return `
-          <div class="attr-tile ${spanClass} ${statusClass(res.status)}">
-            <span class="attr-label">${escapeHtml(tile.label)}</span>
-            <div class="studio-tile-row">
-              ${logoHtml}
-              <span class="attr-val">${escapeHtml(res.val)}</span>
-            </div>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="attr-tile ${spanClass} ${statusClass(res.status)}">
-          <span class="attr-label">${escapeHtml(tile.label)}</span>
-          <span class="attr-val${res.mono ? ' mono' : ''}">${prefix}${escapeHtml(res.val)}${arrow}</span>
-        </div>
-      `;
-    })
+  const heroTilesHtml = heroTiles
+    .map((tile) => renderAttrTileHtml(tile, g, ev, safeStudioLogo, statusClass, true))
     .join('');
+
+  const extraTilesHtml = extraTiles.length
+    ? `<div class="tiles-grid extra-tiles-grid">${extraTiles
+        .map((tile) => renderAttrTileHtml(tile, g, ev, safeStudioLogo, statusClass, false))
+        .join('')}</div>`
+    : '';
 
   const genresHtml = (ev.genreMatches || [])
     .map((gm) => `<span class="genre-chip${gm.matched ? ' is-match' : ''}">${escapeHtml(gm.name)}</span>`)
     .join('');
 
-  const suppList = (g.supportingCast || []).slice(0, 3);
+  const suppList = (g.supportingCast || []).slice(0, 4);
   const targetLeadNorm = normalizeTitleKey(dedState.target?.leadActor?.name || '');
-  const suppHtml = suppList.length
+  const suppPortraitsHtml = suppList.length
     ? suppList
         .map((p) => {
           const pNorm = normalizeTitleKey(p.name);
           const isMatched = ev.matchedSuppNames?.has(pNorm);
-          const chipStatus = isMatched ? (pNorm === targetLeadNorm ? ' is-close' : ' is-match') : '';
-          return `
-            <span class="cast-pill${chipStatus}">
-              ${renderPersonAvatar(p, 'person-avatar-sm')}
-              <span class="cast-pill-name">${escapeHtml(formatShortPersonName(p.name))}</span>
-            </span>
-          `;
+          const status = isMatched ? (pNorm === targetLeadNorm ? 'close' : 'match') : 'miss';
+          return renderPortraitCell(p, status);
         })
         .join('')
-    : `<span class="credit-names">—</span>`;
+    : `<span class="portrait-empty">—</span>`;
 
   return `
     <article id="ded-guess-card-${idx}" class="guess-card${isLatest ? ' is-latest' : ''}">
-      <div class="guess-card-head">
-        ${
-          safePoster
-            ? `<img src="${escapeHtml(safePoster)}" alt="" class="guess-card-poster" loading="lazy" />`
-            : `<div class="autocomplete-fallback" style="width:42px;height:62px">${escapeHtml(getInitials(g.title))}</div>`
-        }
-        <div class="guess-card-title-wrap">
+      <div class="guess-card-top">
+        <div class="guess-card-title-row">
           <h3 class="guess-card-title">${escapeHtml(g.title)}</h3>
-          <p class="guess-card-sub">${escapeHtml(g.mediaType)} · ${escapeHtml(g.industry)}</p>
+          <span class="guess-num-badge">#${idx + 1}</span>
         </div>
-        <span class="guess-num-badge">#${idx + 1}</span>
+        <div class="genre-row">${genresHtml}</div>
       </div>
 
-      <div class="genre-row">${genresHtml}</div>
+      <div class="card-hero-row">
+        <div class="card-poster-col">
+          ${
+            safePoster
+              ? `<img src="${escapeHtml(safePoster)}" alt="${escapeHtml(g.title)}" class="card-poster-img" loading="lazy" />`
+              : `<div class="card-poster-fallback">${escapeHtml(getInitials(g.title))}</div>`
+          }
+        </div>
+        <div class="hero-tiles-grid">${heroTilesHtml}</div>
+      </div>
 
-      <div class="tiles-grid">${tilesHtml}</div>
+      ${extraTilesHtml}
 
-      <div class="credits-grid">
-        <div class="credit-cell ${statusClass(ev.directorStatus)}">
-          <span class="attr-label">Director</span>
-          <div class="person-row">
-            ${renderPersonAvatar(g.director)}
-            <span class="credit-names">${escapeHtml(formatShortPersonName(g.director.name))}</span>
+      <div class="credits-strip">
+        <div class="credits-group credits-group-primary">
+          <div class="credits-col">
+            <span class="credits-col-label">Director</span>
+            ${renderPortraitCell(g.director, ev.directorStatus)}
+          </div>
+          <div class="credits-col">
+            <span class="credits-col-label">Lead Actor</span>
+            ${renderPortraitCell(g.leadActor, ev.leadStatus)}
           </div>
         </div>
-        <div class="credit-cell ${statusClass(ev.producerStatus)}">
-          <span class="attr-label">Producer</span>
-          <div class="person-row">
-            ${renderPersonAvatar(g.producer)}
-            <span class="credit-names">${escapeHtml(formatShortPersonName(g.producer.name))}</span>
-          </div>
-        </div>
-        <div class="credit-cell credit-cell-lead ${statusClass(ev.leadStatus)}">
-          <span class="attr-label">Lead</span>
-          <div class="person-row">
-            ${renderPersonAvatar(g.leadActor)}
-            <span class="credit-names">${escapeHtml(formatShortPersonName(g.leadActor.name))}</span>
-          </div>
-        </div>
-        <div class="credit-cell credit-cell-supporting ${statusClass(ev.suppStatus)}">
-          <span class="attr-label">Supporting Cast</span>
-          <div class="supporting-list">${suppHtml}</div>
+        <div class="credits-divider" aria-hidden="true"></div>
+        <div class="credits-group credits-group-supporting">
+          <span class="credits-col-label">Supporting Cast</span>
+          <div class="supporting-portraits">${suppPortraitsHtml}</div>
         </div>
       </div>
     </article>

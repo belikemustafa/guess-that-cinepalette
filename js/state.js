@@ -155,13 +155,16 @@ export function sanitizeTiles(rawTiles, defaultTiles = [], allowedFields = null)
   }
   if (!cleaned.length) return defaultTiles.map((t) => ({ ...t }));
 
-  // Auto-upgrade unmodified legacy default tile order to the balanced grid order
-  const legacyOrder = ['year', 'boxOffice', 'studio', 'rated', 'imdbRating', 'letterboxdRating'];
-  if (
-    defaultTiles.length === 6 &&
+  // Auto-upgrade unmodified legacy 6-tile defaults to the 5-tile poster-aligned layout
+  const legacyOrders = [
+    ['year', 'boxOffice', 'studio', 'rated', 'imdbRating', 'letterboxdRating'],
+    ['year', 'boxOffice', 'rated', 'imdbRating', 'letterboxdRating', 'studio'],
+  ];
+  const isLegacyDefault =
+    defaultTiles.length === 5 &&
     cleaned.length === 6 &&
-    cleaned.every((t, idx) => t.builtIn && t.field === legacyOrder[idx] && t.enabled)
-  ) {
+    legacyOrders.some((ord) => cleaned.every((t, idx) => t.builtIn && t.field === ord[idx] && t.enabled));
+  if (isLegacyDefault) {
     return defaultTiles.map((t) => ({ ...t }));
   }
 

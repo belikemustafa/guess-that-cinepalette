@@ -129,13 +129,12 @@ test('API sanitizers and URL builder block XSS and untrusted domains', () => {
   assert.match(buildTmdbUrl('search/movie', { query: 'Dune' }, 'MYKEY'), /^https:\/\/api\.themoviedb\.org\/3\/search\/movie\?query=Dune&api_key=MYKEY$/);
 });
 
-test('loadAppState auto-upgrades legacy 6-tile default order to balanced layout', () => {
+test('loadAppState auto-upgrades legacy 6-tile default order to 5-tile poster-aligned layout', () => {
   const newDefaults = [
     { id: 'tile-year', field: 'year', label: 'YEAR', size: 'normal', prefix: '', enabled: true, builtIn: true },
-    { id: 'tile-boxoffice', field: 'boxOffice', label: 'BOX OFFICE', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-boxoffice', field: 'boxOffice', label: 'GROSS', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-imdb', field: 'imdbRating', label: 'SCORE', size: 'normal', prefix: '', enabled: true, builtIn: true },
     { id: 'tile-rated', field: 'rated', label: 'RATED', size: 'normal', prefix: '', enabled: true, builtIn: true },
-    { id: 'tile-imdb', field: 'imdbRating', label: 'IMDB', size: 'half', prefix: '', enabled: true, builtIn: true },
-    { id: 'tile-letterboxd', field: 'letterboxdRating', label: 'LETTERBOXD', size: 'half', prefix: '', enabled: true, builtIn: true },
     { id: 'tile-studio', field: 'studio', label: 'STUDIO', size: 'wide', prefix: '', enabled: true, builtIn: true },
   ];
   const oldSaved = [
@@ -150,9 +149,9 @@ test('loadAppState auto-upgrades legacy 6-tile default order to balanced layout'
   const st = loadAppState({ storage, defaultTiles: newDefaults });
   assert.deepEqual(
     st.tiles.map((t) => t.field),
-    ['year', 'boxOffice', 'rated', 'imdbRating', 'letterboxdRating', 'studio']
+    ['year', 'boxOffice', 'imdbRating', 'rated', 'studio']
   );
-  assert.equal(st.tiles[5].size, 'wide');
+  assert.equal(st.tiles[4].size, 'wide');
 });
 
 test('parseDeductionProfile extracts studio logo URL and circular cast/crew photo URLs', () => {
