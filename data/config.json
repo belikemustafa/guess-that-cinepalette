@@ -1,0 +1,37 @@
+{
+  "appName": "Cinepalette",
+  "fullName": "Guess That Cinepalette",
+  "dracsHomeUrl": "https://dracs-apps.pages.dev/",
+  "dailyEpochUtc": "2026-08-01",
+  "maxDeductionGuesses": 10,
+  "hintsUnlockAfter": 5,
+  "maxDeductionHints": 3,
+  "rewatchDays": 50,
+  "dailyScreeningCount": 5,
+  "roundTimerSeconds": 30,
+  "formats": [
+    { "id": "All", "label": "All Formats" },
+    { "id": "Movie", "label": "Movies" },
+    { "id": "TV Series", "label": "TV Series" },
+    { "id": "Anime", "label": "Anime" }
+  ],
+  "industries": [
+    { "id": "All", "label": "All Industries" },
+    { "id": "Hollywood", "label": "Hollywood" },
+    { "id": "Bollywood", "label": "Bollywood" },
+    { "id": "Kannada", "label": "Kannada" },
+    { "id": "Tamil", "label": "Tamil" },
+    { "id": "Telugu", "label": "Telugu" },
+    { "id": "Pan India", "label": "Pan India" },
+    { "id": "Rest of the World", "label": "Rest of the World" }
+  ],
+  "columnPresets": [24, 60, 150, 300, 600, 900],
+  "illustrationStyles": [
+    { "id": "barcode", "label": "Barcode", "desc": "Vertical color timeline" },
+    { "id": "wave", "label": "Spectrum", "desc": "Flowing luminance wave" },
+    { "id": "vinyl", "label": "Vinyl", "desc": "Concentric radial rings" },
+    { "id": "filmstrip", "label": "Filmstrip", "desc": "35mm sprocket strip" },
+    { "id": "equalizer", "label": "Equalizer", "desc": "Audio-style color bars" },
+    { "id": "mosaic", "label": "Mosaic", "desc": "Tiled color grid" }
+  ]
+}
