@@ -15,6 +15,7 @@ import {
   isValidTmdbPath,
   classifyIndustry,
   buildTmdbUrl,
+  parseDeductionProfile,
 } from '../js/api.js';
 
 function makeMemoryStorage(initial = {}) {
@@ -127,3 +128,61 @@ test('API sanitizers and URL builder block XSS and untrusted domains', () => {
   assert.equal(buildTmdbUrl('search/movie', { query: 'Dune' }), '/api/tmdb/search/movie?query=Dune');
   assert.match(buildTmdbUrl('search/movie', { query: 'Dune' }, 'MYKEY'), /^https:\/\/api\.themoviedb\.org\/3\/search\/movie\?query=Dune&api_key=MYKEY$/);
 });
+
+test('loadAppState auto-upgrades legacy 6-tile default order to balanced layout', () => {
+  const newDefaults = [
+    { id: 'tile-year', field: 'year', label: 'YEAR', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-boxoffice', field: 'boxOffice', label: 'BOX OFFICE', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-rated', field: 'rated', label: 'RATED', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-imdb', field: 'imdbRating', label: 'IMDB', size: 'half', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-letterboxd', field: 'letterboxdRating', label: 'LETTERBOXD', size: 'half', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-studio', field: 'studio', label: 'STUDIO', size: 'wide', prefix: '', enabled: true, builtIn: true },
+  ];
+  const oldSaved = [
+    { id: 'tile-year', field: 'year', label: 'YEAR', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-boxoffice', field: 'boxOffice', label: 'BOX OFFICE', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-studio', field: 'studio', label: 'STUDIO', size: 'tall', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-rated', field: 'rated', label: 'RATED', size: 'normal', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-imdb', field: 'imdbRating', label: 'IMDB', size: 'half', prefix: '', enabled: true, builtIn: true },
+    { id: 'tile-letterboxd', field: 'letterboxdRating', label: 'LETTERBOXD', size: 'half', prefix: '', enabled: true, builtIn: true },
+  ];
+  const storage = makeMemoryStorage({ [STORAGE_KEY]: JSON.stringify({ tiles: oldSaved }) });
+  const st = loadAppState({ storage, defaultTiles: newDefaults });
+  assert.deepEqual(
+    st.tiles.map((t) => t.field),
+    ['year', 'boxOffice', 'rated', 'imdbRating', 'letterboxdRating', 'studio']
+  );
+  assert.equal(st.tiles[5].size, 'wide');
+});
+
+test('parseDeductionProfile extracts studio logo URL and circular cast/crew photo URLs', () => {
+  const profile = parseDeductionProfile(
+    {
+      id: 27205,
+      title: 'Inception',
+      release_date: '2010-07-15',
+      original_language: 'en',
+      vote_average: 8.4,
+      production_companies: [{ name: 'Warner Bros. Pictures', logo_path: '/wb_logo.png' }],
+      credits: {
+        crew: [
+          { id: 525, name: 'Christopher Nolan', job: 'Director', profile_path: '/nolan.jpg' },
+          { id: 556, name: 'Emma Thomas', job: 'Producer', profile_path: '/thomas.jpg' },
+        ],
+        cast: [
+          { id: 6193, name: 'Leonardo DiCaprio', profile_path: '/leo.jpg' },
+          { id: 24045, name: 'Joseph Gordon-Levitt', profile_path: '/jgl.jpg' },
+          { id: 2524, name: 'Tom Hardy', profile_path: '/hardy.jpg' },
+        ],
+      },
+    },
+    'movie'
+  );
+  assert.equal(profile.studioLogoUrl, 'https://image.tmdb.org/t/p/w185/wb_logo.png');
+  assert.equal(profile.director.photoUrl, 'https://image.tmdb.org/t/p/w185/nolan.jpg');
+  assert.equal(profile.producer.photoUrl, 'https://image.tmdb.org/t/p/w185/thomas.jpg');
+  assert.equal(profile.leadActor.photoUrl, 'https://image.tmdb.org/t/p/w185/leo.jpg');
+  assert.equal(profile.supportingCast[0].photoUrl, 'https://image.tmdb.org/t/p/w185/jgl.jpg');
+  assert.equal(profile.supportingCast[1].photoUrl, 'https://image.tmdb.org/t/p/w185/hardy.jpg');
+});
+

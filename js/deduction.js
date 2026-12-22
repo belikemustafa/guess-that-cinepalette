@@ -712,10 +712,20 @@ export function renderDeductionView() {
   }
 }
 
+function renderPersonAvatar(person, sizeClass = '') {
+  const safePhoto = sanitizeImageUrl(person?.photoUrl || '');
+  const initials = escapeHtml(getInitials(person?.name || '?'));
+  if (safePhoto) {
+    return `<img src="${escapeHtml(safePhoto)}" alt="" class="person-avatar ${sizeClass}" loading="lazy" />`;
+  }
+  return `<span class="person-avatar person-avatar-fallback ${sizeClass}" aria-hidden="true">${initials}</span>`;
+}
+
 function buildGuessCardHtml(entry, idx, isLatest, activeTiles) {
   const g = entry.profile;
   const ev = entry.evaluation;
   const safePoster = sanitizeImageUrl(g.posterUrl);
+  const safeStudioLogo = sanitizeImageUrl(g.studioLogoUrl || '');
   const statusClass = (s) => (s === 'match' ? 'is-match' : s === 'close' ? 'is-close' : '');
 
   const tilesHtml = activeTiles
@@ -724,6 +734,22 @@ function buildGuessCardHtml(entry, idx, isLatest, activeTiles) {
       const spanClass = `tile-span-${tile.size || 'normal'}`;
       const prefix = tile.prefix ? `${escapeHtml(tile.prefix)} ` : '';
       const arrow = res.arrow ? ` ${res.arrow}` : '';
+
+      if (tile.field === 'studio') {
+        const logoHtml = safeStudioLogo
+          ? `<span class="studio-logo-badge"><img src="${escapeHtml(safeStudioLogo)}" alt="" class="studio-logo-img" loading="lazy" /></span>`
+          : `<span class="studio-monogram" aria-hidden="true">${escapeHtml(getInitials(res.val))}</span>`;
+        return `
+          <div class="attr-tile ${spanClass} ${statusClass(res.status)}">
+            <span class="attr-label">${escapeHtml(tile.label)}</span>
+            <div class="studio-tile-row">
+              ${logoHtml}
+              <span class="attr-val">${escapeHtml(res.val)}</span>
+            </div>
+          </div>
+        `;
+      }
+
       return `
         <div class="attr-tile ${spanClass} ${statusClass(res.status)}">
           <span class="attr-label">${escapeHtml(tile.label)}</span>
@@ -737,7 +763,23 @@ function buildGuessCardHtml(entry, idx, isLatest, activeTiles) {
     .map((gm) => `<span class="genre-chip${gm.matched ? ' is-match' : ''}">${escapeHtml(gm.name)}</span>`)
     .join('');
 
-  const suppDisplay = (g.supportingCast || []).slice(0, 3).map((p) => formatShortPersonName(p.name)).join(', ') || '—';
+  const suppList = (g.supportingCast || []).slice(0, 3);
+  const targetLeadNorm = normalizeTitleKey(dedState.target?.leadActor?.name || '');
+  const suppHtml = suppList.length
+    ? suppList
+        .map((p) => {
+          const pNorm = normalizeTitleKey(p.name);
+          const isMatched = ev.matchedSuppNames?.has(pNorm);
+          const chipStatus = isMatched ? (pNorm === targetLeadNorm ? ' is-close' : ' is-match') : '';
+          return `
+            <span class="cast-pill${chipStatus}">
+              ${renderPersonAvatar(p, 'person-avatar-sm')}
+              <span class="cast-pill-name">${escapeHtml(formatShortPersonName(p.name))}</span>
+            </span>
+          `;
+        })
+        .join('')
+    : `<span class="credit-names">—</span>`;
 
   return `
     <article id="ded-guess-card-${idx}" class="guess-card${isLatest ? ' is-latest' : ''}">
@@ -754,26 +796,35 @@ function buildGuessCardHtml(entry, idx, isLatest, activeTiles) {
         <span class="guess-num-badge">#${idx + 1}</span>
       </div>
 
-      <div class="tiles-grid">${tilesHtml}</div>
-
       <div class="genre-row">${genresHtml}</div>
+
+      <div class="tiles-grid">${tilesHtml}</div>
 
       <div class="credits-grid">
         <div class="credit-cell ${statusClass(ev.directorStatus)}">
           <span class="attr-label">Director</span>
-          <span class="credit-names">${escapeHtml(formatShortPersonName(g.director.name))}</span>
+          <div class="person-row">
+            ${renderPersonAvatar(g.director)}
+            <span class="credit-names">${escapeHtml(formatShortPersonName(g.director.name))}</span>
+          </div>
         </div>
         <div class="credit-cell ${statusClass(ev.producerStatus)}">
           <span class="attr-label">Producer</span>
-          <span class="credit-names">${escapeHtml(formatShortPersonName(g.producer.name))}</span>
+          <div class="person-row">
+            ${renderPersonAvatar(g.producer)}
+            <span class="credit-names">${escapeHtml(formatShortPersonName(g.producer.name))}</span>
+          </div>
         </div>
-        <div class="credit-cell ${statusClass(ev.leadStatus)}">
+        <div class="credit-cell credit-cell-lead ${statusClass(ev.leadStatus)}">
           <span class="attr-label">Lead</span>
-          <span class="credit-names">${escapeHtml(formatShortPersonName(g.leadActor.name))}</span>
+          <div class="person-row">
+            ${renderPersonAvatar(g.leadActor)}
+            <span class="credit-names">${escapeHtml(formatShortPersonName(g.leadActor.name))}</span>
+          </div>
         </div>
-        <div class="credit-cell ${statusClass(ev.suppStatus)}">
-          <span class="attr-label">Supporting</span>
-          <span class="credit-names">${escapeHtml(suppDisplay)}</span>
+        <div class="credit-cell credit-cell-supporting ${statusClass(ev.suppStatus)}">
+          <span class="attr-label">Supporting Cast</span>
+          <div class="supporting-list">${suppHtml}</div>
         </div>
       </div>
     </article>

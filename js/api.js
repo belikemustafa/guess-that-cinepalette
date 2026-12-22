@@ -208,9 +208,10 @@ export function parseDeductionProfile(detail, endpoint) {
   const companies = detail.production_companies || [];
   const networks = detail.networks || [];
   const primaryCompany = isTv
-    ? networks[0] || companies.find((c) => c.logo_path) || companies[0] || {}
+    ? networks.find((n) => n.logo_path) || networks[0] || companies.find((c) => c.logo_path) || companies[0] || {}
     : companies.find((c) => c.logo_path) || companies[0] || {};
   const studioName = sanitizeDisplayText(primaryCompany.name || 'Independent', 60);
+  const studioLogoUrl = tmdbImageUrl('w185', primaryCompany.logo_path, '');
   const productionCompanies = companies.map((c) => sanitizeDisplayText(c.name, 60)).filter(Boolean).slice(0, 4);
   const coStudioName = productionCompanies[1] || productionCompanies[0] || studioName;
   const distCompany = isTv ? networks[0] || companies[1] || primaryCompany : companies[1] || primaryCompany;
@@ -303,6 +304,7 @@ export function parseDeductionProfile(detail, endpoint) {
     popularity: Math.round(Number(detail.popularity || 0)),
     voteCount: Number(detail.vote_count || 0),
     studio: studioName,
+    studioLogoUrl,
     coStudio: coStudioName,
     productionCompanies: productionCompanies.length ? productionCompanies : [studioName],
     distributor: distributorName,
@@ -323,18 +325,22 @@ export function parseDeductionProfile(detail, endpoint) {
     director: {
       id: directorObj?.id || null,
       name: sanitizeDisplayText(directorObj?.name || 'Unknown', 60),
+      photoUrl: tmdbImageUrl('w185', directorObj?.profile_path, ''),
     },
     producer: {
       id: producerObj?.id || null,
       name: sanitizeDisplayText(producerObj?.name || 'Unknown', 60),
+      photoUrl: tmdbImageUrl('w185', producerObj?.profile_path, ''),
     },
     leadActor: {
       id: leadObj?.id || null,
       name: sanitizeDisplayText(leadObj?.name || 'Ensemble', 60),
+      photoUrl: tmdbImageUrl('w185', leadObj?.profile_path, ''),
     },
     supportingCast: supportingObjs.map((p) => ({
       id: p.id,
       name: sanitizeDisplayText(p.name, 60),
+      photoUrl: tmdbImageUrl('w185', p.profile_path, ''),
     })),
     taglineQuote,
     leadOtherWorks: [],

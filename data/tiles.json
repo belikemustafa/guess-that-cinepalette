@@ -2,10 +2,10 @@
   "defaultTiles": [
     { "id": "tile-year", "field": "year", "label": "YEAR", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
     { "id": "tile-boxoffice", "field": "boxOffice", "label": "BOX OFFICE", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
-    { "id": "tile-studio", "field": "studio", "label": "STUDIO", "size": "tall", "prefix": "", "enabled": true, "builtIn": true },
     { "id": "tile-rated", "field": "rated", "label": "RATED", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
     { "id": "tile-imdb", "field": "imdbRating", "label": "IMDB", "size": "half", "prefix": "", "enabled": true, "builtIn": true },
-    { "id": "tile-letterboxd", "field": "letterboxdRating", "label": "LETTERBOXD", "size": "half", "prefix": "", "enabled": true, "builtIn": true }
+    { "id": "tile-letterboxd", "field": "letterboxdRating", "label": "LETTERBOXD", "size": "half", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-studio", "field": "studio", "label": "STUDIO", "size": "wide", "prefix": "", "enabled": true, "builtIn": true }
   ],
   "galleryPresets": [
     { "field": "rottenTomatoes", "label": "ROTTEN TOMATOES", "size": "half", "prefix": "", "cat": "Scores", "desc": "Tomatometer %" },

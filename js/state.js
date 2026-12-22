@@ -153,7 +153,19 @@ export function sanitizeTiles(rawTiles, defaultTiles = [], allowedFields = null)
       builtIn: Boolean(raw.builtIn),
     });
   }
-  return cleaned.length ? cleaned : defaultTiles.map((t) => ({ ...t }));
+  if (!cleaned.length) return defaultTiles.map((t) => ({ ...t }));
+
+  // Auto-upgrade unmodified legacy default tile order to the balanced grid order
+  const legacyOrder = ['year', 'boxOffice', 'studio', 'rated', 'imdbRating', 'letterboxdRating'];
+  if (
+    defaultTiles.length === 6 &&
+    cleaned.length === 6 &&
+    cleaned.every((t, idx) => t.builtIn && t.field === legacyOrder[idx] && t.enabled)
+  ) {
+    return defaultTiles.map((t) => ({ ...t }));
+  }
+
+  return cleaned;
 }
 
 function sanitizeCompletedDays(raw) {
