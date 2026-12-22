@@ -412,6 +412,33 @@ export async function fetchEnrichedMovieDetails(movieId, opts = {}) {
   return data;
 }
 
+const similarMoviesCache = new Map();
+
+export async function fetchSimilarMovies(movieId, opts = {}) {
+  const key = String(movieId);
+  if (similarMoviesCache.has(key)) return similarMoviesCache.get(key);
+  try {
+    const data = await tmdbFetch(`movie/${encodeURIComponent(movieId)}/similar`, { page: 1 }, opts);
+    const list = (data.results || [])
+      .filter((m) => m && m.id && m.title)
+      .map((m) => ({
+        id: m.id,
+        title: sanitizeDisplayText(m.title, 140),
+        year: (m.release_date || '').slice(0, 4) || 'N/A',
+        genre_ids: Array.isArray(m.genre_ids) ? m.genre_ids : [],
+        original_language: String(m.original_language || '').toLowerCase(),
+        vote_count: Number(m.vote_count || 0),
+        backdrop_path: m.backdrop_path || '',
+        poster_path: m.poster_path || '',
+        fromSimilar: true,
+      }));
+    similarMoviesCache.set(key, list);
+    return list;
+  } catch (_e) {
+    return [];
+  }
+}
+
 export async function searchTmdbMulti(query, formatFilter = 'All', industryFilter = 'All', opts = {}) {
   const q = sanitizeDisplayText(query, 80);
   if (!q) return [];

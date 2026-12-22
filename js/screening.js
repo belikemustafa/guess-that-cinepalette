@@ -8,7 +8,9 @@ import {
   escapeHtml,
   extractJsonFromText,
   fetchEnrichedMovieDetails,
+  fetchSimilarMovies,
   isValidTmdbPath,
+  normalizeTitleKey,
   searchTmdbMovies,
   tmdbFetch,
   tmdbImageUrl,
@@ -53,7 +55,9 @@ const scr = {
   dominant: [],
   options: [],
   currentStills: [],
+  stillFocalOrigin: '24% 28%',
   screenedStillsCache: new Map(),
+  stillFocalCache: new Map(),
   unlockedStillsCount: 1,
   activeStillIndex: 0,
   triptychActive: false,
@@ -93,30 +97,54 @@ export function mulberry32(seed) {
 }
 
 /**
- * Pure heuristic still selector (unit-tested): penalizes center skin-tone portraits,
- * rewards wide scenic detail, maximizes visual diversity, orders Hardest -> Medium.
+ * Pure heuristic still selector (unit-tested):
+ * Strongly penalizes face close-ups (center + total skin ratio + shallow-DOF portrait focus),
+ * strongly rewards lowest-vote deep-tail scenes & wide environmental detail, maximizes visual
+ * diversity across the 3 picks, and strictly places the most cryptic still at index 0.
  */
 export function selectStillsByHeuristic(analyzedCandidates, difficultyMode = 'hard') {
   if (!Array.isArray(analyzedCandidates) || !analyzedCandidates.length) return [];
   if (analyzedCandidates.length <= 3) return analyzedCandidates.map((c) => c.file_path);
 
-  const skinWeight = difficultyMode === 'hard' ? 140 : 65;
+  const isHard = difficultyMode === 'hard';
+  const centerSkinWeight = isHard ? 185 : 80;
+  const totalSkinWeight = isHard ? 90 : 35;
   const maxVotes = Math.max(1, ...analyzedCandidates.map((c) => c.vote_count || 0));
 
   const scored = analyzedCandidates.map((c) => {
-    const skinPenalty = (c.centerSkinRatio || 0) * skinWeight;
-    const darkPenalty = (c.darkVoidRatio || 0) > 0.62 ? ((c.darkVoidRatio || 0) - 0.62) * 110 : 0;
-    const envBonus = Math.min(34, (c.outerEdgeEnergy || 0) * 1.45);
-    const contrastBonus = Math.min(24, (c.contrastStd || 0) * 0.42) + Math.min(18, (c.colorRichness || 0) * 42);
-    const obscurityScore = (1 - (c.vote_count || 0) / maxVotes) * (difficultyMode === 'hard' ? 24 : 10);
+    const cSkin = Number(c.centerSkinRatio) || 0;
+    const tSkin = Number(c.totalSkinRatio ?? cSkin) || 0;
+    const focusRatio = Number(c.centerFocusRatio) || 1;
+    const darkVoid = Number(c.darkVoidRatio) || 0;
+    const outerEdge = Number(c.outerEdgeEnergy) || 12;
+    const contrast = Number(c.contrastStd) || 40;
+    const richness = Number(c.colorRichness) || 0.25;
+    const votes = Number(c.vote_count) || 0;
+
+    const skinPenalty = cSkin * centerSkinWeight + tSkin * totalSkinWeight;
+    const portraitDofPenalty = focusRatio > 1.3 ? (focusRatio - 1.3) * (isHard ? 32 : 14) : 0;
+    const darkPenalty = darkVoid > 0.58 ? (darkVoid - 0.58) * 120 : 0;
+    const envBonus = Math.min(34, outerEdge * 1.45);
+    const contrastBonus = Math.min(20, contrast * 0.35) + Math.min(14, richness * 34);
+    const obscurityScore = (1 - votes / maxVotes) * (isHard ? 34 : 14);
+    const zeroVoteBonus = isHard && votes === 0 ? 12 : 0;
+
+    const crypticScore = envBonus + contrastBonus + obscurityScore + zeroVoteBonus - skinPenalty - portraitDofPenalty - darkPenalty;
+    const hardnessRank =
+      (1 - cSkin) * 52 +
+      (1 - tSkin) * 20 +
+      (1 - votes / maxVotes) * 28 -
+      Math.max(0, focusRatio - 1.25) * 18;
+
     return {
       ...c,
-      qualityNoLeadScore: envBonus + contrastBonus + obscurityScore - skinPenalty - darkPenalty,
-      hardnessRank: (1 - (c.centerSkinRatio || 0)) * 60 + (1 - (c.vote_count || 0) / maxVotes) * 40,
+      crypticScore,
+      hardnessRank,
     };
   });
 
-  scored.sort((a, b) => b.qualityNoLeadScore - a.qualityNoLeadScore);
+  // Still 1 anchor: most cryptic, anti-portrait deep-cut frame
+  scored.sort((a, b) => b.crypticScore - a.crypticScore);
   const chosen = [scored[0]];
   const pool = scored.slice(1);
 
@@ -132,7 +160,7 @@ export function selectStillsByHeuristic(analyzedCandidates, difficultyMode = 'ha
           return Math.hypot(sig[0] - cs[0], sig[1] - cs[1], sig[2] - cs[2]);
         })
       );
-      const combined = cand.qualityNoLeadScore + Math.min(36, minDist * 0.45);
+      const combined = cand.crypticScore + Math.min(40, minDist * 0.48);
       if (combined > bestCombined) {
         bestCombined = combined;
         bestIdx = i;
@@ -141,6 +169,7 @@ export function selectStillsByHeuristic(analyzedCandidates, difficultyMode = 'ha
     chosen.push(pool.splice(bestIdx, 1)[0]);
   }
 
+  // Order final 3 strictly: Hardest (Still 1) -> Med-Hard (Still 2) -> Medium (Still 3)
   chosen.sort((a, b) => b.hardnessRank - a.hardnessRank);
   return chosen.map((c) => c.file_path);
 }
@@ -160,21 +189,26 @@ function buildDeepCutCandidates(details, difficultyMode = 'hard') {
 
   let deepPool = pool;
   if (difficultyMode === 'hard') {
-    if (pool.length >= 8) {
-      const skip = Math.min(pool.length - 4, Math.max(2, Math.min(4, Math.floor(pool.length * 0.35))));
+    if (pool.length >= 12) {
+      // Skip the entire top 50% of iconic/upvoted promotional hero shots
+      const skip = Math.min(pool.length - 6, Math.max(5, Math.floor(pool.length * 0.52)));
       deepPool = pool.slice(skip);
-    } else if (pool.length >= 5) {
+    } else if (pool.length >= 6) {
+      const skip = Math.min(pool.length - 4, Math.max(2, Math.floor(pool.length * 0.4)));
+      deepPool = pool.slice(skip);
+    } else if (pool.length >= 4) {
       deepPool = pool.slice(1);
     }
   } else if (pool.length >= 6) {
     deepPool = pool.slice(Math.min(2, pool.length - 4));
   }
 
-  if (deepPool.length <= 8) return deepPool;
+  const maxSample = 12;
+  if (deepPool.length <= maxSample) return deepPool;
   const picked = [];
-  const step = (deepPool.length - 1) / 7;
+  const step = (deepPool.length - 1) / (maxSample - 1);
   const used = new Set();
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < maxSample; i++) {
     const idx = Math.min(deepPool.length - 1, Math.round(i * step));
     if (!used.has(idx)) {
       used.add(idx);
@@ -189,11 +223,14 @@ async function analyzeStillCandidate(candidate) {
   const fallback = {
     ...candidate,
     centerSkinRatio: 0.2,
+    totalSkinRatio: 0.2,
+    centerFocusRatio: 1.0,
     outerEdgeEnergy: 12,
     contrastStd: 40,
     colorRichness: 0.25,
     darkVoidRatio: 0.1,
     colorSig: [100, 100, 100],
+    focalOrigin: '24% 28%',
   };
   if (!url) return fallback;
   try {
@@ -208,10 +245,18 @@ async function analyzeStillCandidate(candidate) {
     const pixels = ctx.getImageData(0, 0, w, h).data;
     const lumGrid = new Float32Array(w * h);
 
-    let centerPx = 0, centerSkin = 0, lumSum = 0, lumSq = 0, satSum = 0, darkCount = 0;
+    let centerPx = 0, centerSkin = 0, totalSkin = 0;
+    let lumSum = 0, lumSq = 0, satSum = 0, darkCount = 0;
     let rSum = 0, gSum = 0, bSum = 0;
     const cxMin = Math.floor(w * 0.22), cxMax = Math.floor(w * 0.78);
     const cyMin = Math.floor(h * 0.12), cyMax = Math.floor(h * 0.82);
+
+    // Track 4 off-center quadrants to anchor Still 1's tight crop away from faces
+    const quadSkin = [0, 0, 0, 0];
+    const quadDark = [0, 0, 0, 0];
+    const quadPx = [0, 0, 0, 0];
+    const halfW = w >> 1;
+    const halfH = h >> 1;
 
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -225,34 +270,72 @@ async function analyzeStillCandidate(candidate) {
         lumSq += Y * Y;
         rSum += r; gSum += g; bSum += b;
         satSum += (Math.max(r, g, b) - Math.min(r, g, b)) / 255;
-        if (Y < 16) darkCount++;
+
+        const isDark = Y < 18;
+        if (isDark) darkCount++;
+
+        const isSkin = Y > 42 && Y < 235 && Cb >= 77 && Cb <= 127 && Cr >= 133 && Cr <= 175;
+        if (isSkin) totalSkin++;
+
+        const qIdx = (y >= halfH ? 2 : 0) + (x >= halfW ? 1 : 0);
+        quadPx[qIdx]++;
+        if (isSkin) quadSkin[qIdx]++;
+        if (isDark) quadDark[qIdx]++;
+
         if (x >= cxMin && x <= cxMax && y >= cyMin && y <= cyMax) {
           centerPx++;
-          if (Y > 42 && Y < 235 && Cb >= 77 && Cb <= 127 && Cr >= 133 && Cr <= 175) centerSkin++;
+          if (isSkin) centerSkin++;
         }
       }
     }
 
-    let edgeSum = 0, edgeCount = 0;
+    let outerEdgeSum = 0, outerEdgeCount = 0;
+    let centerEdgeSum = 0, centerEdgeCount = 0;
     for (let y = 2; y < h - 2; y += 2) {
       for (let x = 2; x < w - 2; x += 2) {
-        if (x < cxMin || x > cxMax || y < cyMin || y > cyMax) {
-          const idx = y * w + x;
-          edgeSum += Math.abs(lumGrid[idx + 1] - lumGrid[idx - 1]) + Math.abs(lumGrid[idx + w] - lumGrid[idx - w]);
-          edgeCount++;
+        const idx = y * w + x;
+        const grad = Math.abs(lumGrid[idx + 1] - lumGrid[idx - 1]) + Math.abs(lumGrid[idx + w] - lumGrid[idx - w]);
+        if (x >= cxMin && x <= cxMax && y >= cyMin && y <= cyMax) {
+          centerEdgeSum += grad;
+          centerEdgeCount++;
+        } else {
+          outerEdgeSum += grad;
+          outerEdgeCount++;
         }
       }
     }
+
+    const outerEdgeEnergy = outerEdgeCount ? outerEdgeSum / outerEdgeCount : 12;
+    const centerEdgeEnergy = centerEdgeCount ? centerEdgeSum / centerEdgeCount : 12;
+    const centerFocusRatio = centerEdgeEnergy / Math.max(2, outerEdgeEnergy);
+
+    // Pick quietest quadrant (lowest skin, not pitch black) for Still 1 off-center atmospheric framing
+    const origins = ['22% 24%', '78% 24%', '22% 76%', '78% 76%'];
+    let bestQ = 0;
+    let bestQScore = -Infinity;
+    for (let q = 0; q < 4; q++) {
+      const sRatio = quadPx[q] ? quadSkin[q] / quadPx[q] : 0.2;
+      const dRatio = quadPx[q] ? quadDark[q] / quadPx[q] : 0.2;
+      const qScore = -sRatio * 120 - (dRatio > 0.65 ? (dRatio - 0.65) * 90 : 0);
+      if (qScore > bestQScore) {
+        bestQScore = qScore;
+        bestQ = q;
+      }
+    }
+
     const total = w * h;
     const mean = lumSum / total;
     return {
       ...candidate,
       centerSkinRatio: centerPx ? centerSkin / centerPx : 0.2,
-      outerEdgeEnergy: edgeCount ? edgeSum / edgeCount : 12,
+      totalSkinRatio: totalSkin / total,
+      centerFocusRatio,
+      outerEdgeEnergy,
       contrastStd: Math.sqrt(Math.max(0, lumSq / total - mean * mean)),
       colorRichness: satSum / total,
       darkVoidRatio: darkCount / total,
       colorSig: [rSum / total, gSum / total, bSum / total],
+      focalOrigin: origins[bestQ],
     };
   } catch (_e) {
     return fallback;
@@ -260,8 +343,11 @@ async function analyzeStillCandidate(candidate) {
 }
 
 export async function selectDeepCutStills(details, difficulty = 'hard') {
-  const key = `${details.id}_${difficulty}`;
-  if (scr.screenedStillsCache.has(key)) return scr.screenedStillsCache.get(key);
+  const key = `${details.id}_${difficulty}_v2`;
+  if (scr.screenedStillsCache.has(key)) {
+    scr.stillFocalOrigin = scr.stillFocalCache.get(key) || '24% 28%';
+    return scr.screenedStillsCache.get(key);
+  }
   const candidates = buildDeepCutCandidates(details, difficulty);
   if (!candidates.length) {
     const fb = details.backdrop_path || details.poster_path || '';
@@ -270,6 +356,11 @@ export async function selectDeepCutStills(details, difficulty = 'hard') {
   const analyzed = await Promise.all(candidates.map(analyzeStillCandidate));
   const paths = selectStillsByHeuristic(analyzed, difficulty);
   while (paths.length < 3 && paths.length > 0) paths.push(paths[paths.length - 1]);
+
+  const still1Meta = analyzed.find((a) => a.file_path === paths[0]);
+  const focal = still1Meta?.focalOrigin || '24% 28%';
+  scr.stillFocalOrigin = focal;
+  scr.stillFocalCache.set(key, focal);
   scr.screenedStillsCache.set(key, paths);
   return paths;
 }
@@ -392,6 +483,9 @@ export async function loadMoviePool(poolKey, forceRefresh = false) {
           id: m.id,
           title: sanitizeDisplayText(m.title, 140),
           year: (m.release_date || '').slice(0, 4) || 'N/A',
+          genre_ids: Array.isArray(m.genre_ids) ? m.genre_ids.map(Number).filter(Number.isFinite) : [],
+          original_language: String(m.original_language || '').toLowerCase(),
+          vote_count: Number(m.vote_count || 0),
           backdrop_path: m.backdrop_path,
           poster_path: m.poster_path || '',
         });
@@ -631,6 +725,7 @@ export async function startScreeningRound() {
   scr.searchResults = [];
   scr.triptychActive = false;
   scr.activeStillIndex = 0;
+  scr.stillFocalOrigin = '24% 28%';
   scr.unlockedStillsCount = appStateRef.prefs.stillsRevealMode === 'all' ? 3 : 1;
 
   document.querySelector('#scr-play-stage .stage-card')?.classList.remove('hidden');
@@ -680,13 +775,19 @@ export async function startScreeningRound() {
   document.getElementById('stills-loading')?.classList.toggle('hidden', scr.activeMode !== 'stills');
 
   try {
-    const details = await fetchEnrichedMovieDetails(targetMovie.id, { tmdbApiKey: appStateRef.prefs.tmdbApiKey });
+    const opts = { tmdbApiKey: appStateRef.prefs.tmdbApiKey };
+    const [details, similarMovies] = await Promise.all([
+      fetchEnrichedMovieDetails(targetMovie.id, opts),
+      fetchSimilarMovies(targetMovie.id, opts).catch(() => []),
+    ]);
     if (token !== scr.roundToken) return;
     scr.currentDetails = details;
     scr.currentMovie = {
       id: details.id,
       title: sanitizeDisplayText(details.title, 140),
       year: (details.release_date || '').slice(0, 4) || 'N/A',
+      genre_ids: (details.genres || []).map((g) => Number(g.id)).filter(Number.isFinite),
+      original_language: String(details.original_language || targetMovie.original_language || '').toLowerCase(),
       backdrop_path: details.backdrop_path || targetMovie.backdrop_path || '',
       poster_path: details.poster_path || targetMovie.poster_path || '',
     };
@@ -718,7 +819,7 @@ export async function startScreeningRound() {
     if (mode === 'choice') {
       document.getElementById('scr-search-section')?.classList.add('hidden');
       document.getElementById('scr-choices-grid')?.classList.remove('hidden');
-      buildChoiceCards(scr.currentMovie);
+      buildChoiceCards(scr.currentMovie, details, similarMovies);
     } else {
       document.getElementById('scr-choices-grid')?.classList.add('hidden');
       document.getElementById('scr-search-section')?.classList.remove('hidden');
@@ -741,11 +842,16 @@ export function rerenderPaletteCanvas() {
   scr.renderedCols = renderPaletteIllustration(canvas, scr.rawSlices, cols, ill);
 }
 
+function shouldCropStill(idx) {
+  return idx === 0 && appStateRef?.prefs?.stillsDifficulty === 'hard' && !scr.roundAnswered;
+}
+
 function renderStillsStage() {
   const focused = document.getElementById('stills-focused-frame');
   const triptych = document.getElementById('stills-triptych-grid');
   const triptychBtn = document.getElementById('stills-triptych-btn');
   const ptsPill = document.getElementById('stills-pts-label');
+  const focal = scr.stillFocalOrigin || '24% 28%';
 
   const basePts = STILL_POINTS[Math.min(2, Math.max(0, scr.unlockedStillsCount - 1))];
   if (ptsPill) ptsPill.textContent = `${basePts} pts`;
@@ -762,9 +868,12 @@ function renderStillsStage() {
       triptych.innerHTML = scr.currentStills
         .map((p, i) => {
           const url = tmdbImageUrl('w780', p);
-          return `<button type="button" class="triptych-item" data-trip-idx="${i}"><img src="${escapeHtml(url)}" alt="Still ${i + 1}" /><span class="still-thumb-tag">Still ${i + 1}</span></button>`;
+          const cropCls = shouldCropStill(i) ? ' class="still-crop-hard"' : '';
+          return `<button type="button" class="triptych-item" data-trip-idx="${i}"><img src="${escapeHtml(url)}" alt="Still ${i + 1}"${cropCls} /><span class="still-thumb-tag">Still ${i + 1}</span></button>`;
         })
         .join('');
+      const trip0 = triptych.querySelector('[data-trip-idx="0"] img');
+      if (trip0) trip0.style.setProperty('--still-focal', focal);
       triptych.querySelectorAll('[data-trip-idx]').forEach((b) => {
         b.addEventListener('click', () => openStillLightbox(parseInt(b.getAttribute('data-trip-idx'), 10)));
       });
@@ -783,6 +892,8 @@ function renderStillsStage() {
         img.removeAttribute('src');
         img.classList.add('hidden');
       }
+      img.style.setProperty('--still-focal', focal);
+      img.classList.toggle('still-crop-hard', shouldCropStill(scr.activeStillIndex));
     }
     const pill = document.getElementById('still-badge-label');
     if (pill) pill.textContent = `Still ${scr.activeStillIndex + 1} of 3`;
@@ -806,6 +917,8 @@ function renderStillsStage() {
         thumb.classList.add('hidden');
       }
       thumb.classList.toggle('is-locked', !unlocked);
+      thumb.style.setProperty('--still-focal', focal);
+      thumb.classList.toggle('still-crop-hard', unlocked && shouldCropStill(i));
     }
     if (lock) lock.classList.toggle('hidden', unlocked);
     if (tag) tag.classList.toggle('hidden', !unlocked);
@@ -836,20 +949,170 @@ function openStillLightbox(idx) {
   if (!path) return;
   const img = document.getElementById('lightbox-img');
   const cap = document.getElementById('lightbox-caption');
-  if (img) img.src = tmdbImageUrl('original', path);
+  if (img) {
+    img.src = tmdbImageUrl('original', path);
+    img.style.setProperty('--still-focal', scr.stillFocalOrigin || '24% 28%');
+    img.classList.toggle('still-crop-hard', shouldCropStill(idx));
+  }
   if (cap) cap.textContent = `Still ${idx + 1} of 3`;
   openDialog('modal-lightbox');
 }
 
-function buildChoiceCards(correctMovie) {
-  const distractors = [];
-  const pool = scr.moviePool.filter((m) => m.id !== correctMovie.id);
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  for (const m of shuffled) {
-    if (distractors.length >= 3) break;
-    if (!distractors.some((d) => d.id === m.id)) distractors.push(m);
+/**
+ * Pure confusing distractor selector (unit-tested):
+ * Combines TMDB /similar films with the active catalog pool and ranks decoys by
+ * shared genre, animation parity, release-era proximity, original language,
+ * franchise overlap, and recognizability so multiple-choice options genuinely
+ * challenge the player instead of pairing mismatched eras/genres.
+ */
+export function selectConfusingDistractors(
+  correctMovie,
+  details = null,
+  similarMovies = [],
+  moviePool = [],
+  rng = Math.random
+) {
+  const targetId = Number(correctMovie?.id);
+  const targetTitleKey = normalizeTitleKey(correctMovie?.title || '');
+  const targetYear = parseInt(String(correctMovie?.year || details?.release_date || '').slice(0, 4), 10) || null;
+  const targetLang = String(details?.original_language || correctMovie?.original_language || '').toLowerCase();
+
+  const targetGenreSet = new Set();
+  for (const g of details?.genres || []) {
+    const id = Number(g?.id);
+    if (Number.isFinite(id)) targetGenreSet.add(id);
   }
-  scr.options = [correctMovie, ...distractors].sort(() => Math.random() - 0.5);
+  for (const g of correctMovie?.genre_ids || []) {
+    const id = Number(g);
+    if (Number.isFinite(id)) targetGenreSet.add(id);
+  }
+  const targetIsAnimation = targetGenreSet.has(16);
+  const collectionBase = String(details?.belongs_to_collection?.name || '')
+    .replace(/\s*Collection$/i, '')
+    .toLowerCase()
+    .trim();
+
+  const byId = new Map();
+  const ingestCandidate = (m, { fromSimilar = false, inPool = false } = {}) => {
+    if (!m || !m.id || !m.title) return;
+    const id = Number(m.id);
+    if (!Number.isFinite(id) || id === targetId) return;
+    const tKey = normalizeTitleKey(m.title);
+    if (targetTitleKey && tKey === targetTitleKey) return;
+
+    const existing = byId.get(id);
+    const genreIds = Array.isArray(m.genre_ids)
+      ? m.genre_ids.map(Number).filter(Number.isFinite)
+      : [];
+    if (existing) {
+      existing.fromSimilar = existing.fromSimilar || fromSimilar;
+      existing.inPool = existing.inPool || inPool;
+      if (!existing.genre_ids.length && genreIds.length) existing.genre_ids = genreIds;
+      if (!existing.original_language && m.original_language) {
+        existing.original_language = String(m.original_language).toLowerCase();
+      }
+      if (!existing.vote_count && m.vote_count) existing.vote_count = Number(m.vote_count) || 0;
+      return;
+    }
+
+    byId.set(id, {
+      id,
+      title: sanitizeDisplayText(m.title, 140),
+      year: String(m.year || (m.release_date || '').slice(0, 4) || 'N/A'),
+      genre_ids: genreIds,
+      original_language: String(m.original_language || '').toLowerCase(),
+      vote_count: Number(m.vote_count || 0),
+      backdrop_path: m.backdrop_path || '',
+      poster_path: m.poster_path || '',
+      titleKey: tKey,
+      fromSimilar,
+      inPool,
+    });
+  };
+
+  for (const m of Array.isArray(similarMovies) ? similarMovies : []) {
+    ingestCandidate(m, { fromSimilar: true });
+  }
+  for (const m of Array.isArray(moviePool) ? moviePool : []) {
+    ingestCandidate(m, { inPool: true });
+  }
+
+  // Deduplicate candidates that share the exact same normalized title (keep the stronger metadata entry)
+  const uniqueByTitle = new Map();
+  for (const c of byId.values()) {
+    const key = c.titleKey || String(c.id);
+    const prev = uniqueByTitle.get(key);
+    if (!prev || (c.inPool && !prev.inPool) || c.vote_count > prev.vote_count) {
+      uniqueByTitle.set(key, c);
+    }
+  }
+
+  const scored = Array.from(uniqueByTitle.values()).map((c) => {
+    let score = 0;
+    if (c.fromSimilar) score += 34;
+    if (c.inPool) score += 12;
+
+    if (targetGenreSet.size > 0 && c.genre_ids.length > 0) {
+      let shared = 0;
+      for (const gid of c.genre_ids) {
+        if (targetGenreSet.has(gid)) shared += 1;
+      }
+      if (shared > 0) score += shared * 28;
+      else score -= 35;
+
+      const candIsAnim = c.genre_ids.includes(16);
+      if (targetIsAnimation !== candIsAnim) score -= 50;
+    }
+
+    const cYear = parseInt(c.year.slice(0, 4), 10) || null;
+    if (targetYear && cYear) {
+      const diff = Math.abs(targetYear - cYear);
+      if (diff <= 3) score += 26;
+      else if (diff <= 7) score += 18;
+      else if (diff <= 12) score += 8;
+      else if (diff > 22) score -= 24;
+    }
+
+    if (targetLang && c.original_language) {
+      if (c.original_language === targetLang) score += 28;
+      else score -= 22;
+    }
+
+    if (collectionBase.length >= 4 && c.title.toLowerCase().includes(collectionBase)) {
+      score += 22;
+    }
+
+    if (c.vote_count >= 200) score += 10;
+    else if (c.vote_count > 0 && c.vote_count < 60) score -= 18;
+
+    return { ...c, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score || b.vote_count - a.vote_count);
+  if (scored.length <= 3) return scored;
+
+  const topScore = scored[0].score;
+  const shortlist = scored.filter((c, i) => i < 3 || (i < 8 && c.score >= topScore - 36));
+  const jittered = shortlist
+    .map((c) => ({ c, rank: c.score + (typeof rng === 'function' ? rng() : Math.random()) * 14 }))
+    .sort((a, b) => b.rank - a.rank);
+
+  return jittered.slice(0, 3).map((x) => x.c);
+}
+
+function buildChoiceCards(correctMovie, details = null, similarMovies = []) {
+  const distractors = selectConfusingDistractors(
+    correctMovie,
+    details,
+    similarMovies,
+    scr.moviePool
+  );
+  const opts = [correctMovie, ...distractors];
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  scr.options = opts;
 
   const grid = document.getElementById('scr-choices-grid');
   if (!grid) return;
@@ -860,7 +1123,7 @@ function buildChoiceCards(correctMovie) {
         <span class="choice-key">${idx + 1}</span>
         <span class="choice-text">
           <span class="choice-title">${escapeHtml(opt.title)}</span>
-          <span class="choice-year">${escapeHtml(opt.year || '')}</span>
+          <span class="choice-year hidden">${escapeHtml(opt.year || '')}</span>
         </span>
       </button>
     `
@@ -1086,6 +1349,7 @@ async function evaluateGuess(selectedMovie, selectedIdx, timedOut = false) {
     if (opt && opt.id === scr.currentMovie.id) card.classList.add('is-correct');
     else if (i === selectedIdx && !correct) card.classList.add('is-wrong');
     else card.classList.add('is-dim');
+    card.querySelector('.choice-year')?.classList.remove('hidden');
   });
 
   if (scr.activeMode === 'stills') {
