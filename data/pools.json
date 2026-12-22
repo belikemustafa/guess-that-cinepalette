@@ -1,0 +1,58 @@
+{
+  "cacheVersion": "v7",
+  "pools": [
+    {
+      "id": "hollywood600",
+      "label": "Hollywood Top 600+",
+      "queries": [
+        { "params": { "with_original_language": "en", "include_adult": "false", "sort_by": "vote_count.desc", "vote_count.gte": "1200" }, "pages": 20 },
+        { "params": { "with_original_language": "en", "include_adult": "false", "sort_by": "popularity.desc", "vote_count.gte": "800" }, "pages": 12 }
+      ]
+    },
+    {
+      "id": "worldindian",
+      "label": "World & Indian Cinema",
+      "languages": ["hi", "kn", "ta", "te", "ml", "ko", "ja", "fr", "es", "it"],
+      "pagesPerLanguage": 3,
+      "baseParams": { "include_adult": "false", "sort_by": "vote_count.desc", "vote_count.gte": "120" }
+    },
+    {
+      "id": "classics8090",
+      "label": "80s & 90s Classics",
+      "queries": [
+        { "params": { "with_original_language": "en", "include_adult": "false", "primary_release_date.gte": "1980-01-01", "primary_release_date.lte": "1999-12-31", "sort_by": "vote_count.desc", "vote_count.gte": "600" }, "pages": 14 }
+      ]
+    },
+    {
+      "id": "modern0010",
+      "label": "2000s & 2010s Modern",
+      "queries": [
+        { "params": { "with_original_language": "en", "include_adult": "false", "primary_release_date.gte": "2000-01-01", "primary_release_date.lte": "2019-12-31", "sort_by": "vote_count.desc", "vote_count.gte": "1200" }, "pages": 14 }
+      ]
+    },
+    {
+      "id": "cinema2020s",
+      "label": "2020s Cinema",
+      "queries": [
+        { "params": { "with_original_language": "en", "include_adult": "false", "primary_release_date.gte": "2020-01-01", "sort_by": "popularity.desc", "vote_count.gte": "400" }, "pages": 12 }
+      ]
+    },
+    {
+      "id": "scifithriller",
+      "label": "Sci-Fi & Thrillers",
+      "queries": [
+        { "params": { "with_original_language": "en", "include_adult": "false", "with_genres": "878,53", "sort_by": "vote_count.desc", "vote_count.gte": "900" }, "pages": 14 }
+      ]
+    },
+    {
+      "id": "aitheme",
+      "label": "AI Curated Theme",
+      "requiresGemini": true,
+      "quickPrompts": [
+        { "label": "Oscar Cinematography", "prompt": "Best Cinematography Oscar Winners" },
+        { "label": "Neo-Noir & Cyberpunk", "prompt": "Neon Cyberpunk & Neo-Noir Films" },
+        { "label": "Indian Cinema", "prompt": "Visually Stunning Indian Cinema Masterpieces" }
+      ]
+    }
+  ]
+}

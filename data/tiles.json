@@ -1,0 +1,39 @@
+{
+  "defaultTiles": [
+    { "id": "tile-year", "field": "year", "label": "YEAR", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-boxoffice", "field": "boxOffice", "label": "BOX OFFICE", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-studio", "field": "studio", "label": "STUDIO", "size": "tall", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-rated", "field": "rated", "label": "RATED", "size": "normal", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-imdb", "field": "imdbRating", "label": "IMDB", "size": "half", "prefix": "", "enabled": true, "builtIn": true },
+    { "id": "tile-letterboxd", "field": "letterboxdRating", "label": "LETTERBOXD", "size": "half", "prefix": "", "enabled": true, "builtIn": true }
+  ],
+  "galleryPresets": [
+    { "field": "rottenTomatoes", "label": "ROTTEN TOMATOES", "size": "half", "prefix": "", "cat": "Scores", "desc": "Tomatometer %" },
+    { "field": "metacritic", "label": "METACRITIC", "size": "half", "prefix": "", "cat": "Scores", "desc": "Metascore /100" },
+    { "field": "tmdbScore", "label": "TMDB SCORE", "size": "half", "prefix": "", "cat": "Scores", "desc": "TMDB rating /10" },
+    { "field": "awards", "label": "AWARDS", "size": "normal", "prefix": "", "cat": "Scores", "desc": "Oscars & honors" },
+    { "field": "popularity", "label": "POPULARITY", "size": "half", "prefix": "", "cat": "Scores", "desc": "Trending score" },
+    { "field": "voteCount", "label": "VOTES", "size": "half", "prefix": "", "cat": "Scores", "desc": "Total TMDB votes" },
+    { "field": "budget", "label": "BUDGET", "size": "normal", "prefix": "", "cat": "Finance", "desc": "Production budget" },
+    { "field": "profitRoi", "label": "BOX OFFICE ROI", "size": "normal", "prefix": "", "cat": "Finance", "desc": "Gross / Budget multiple" },
+    { "field": "composer", "label": "COMPOSER", "size": "normal", "prefix": "", "cat": "Crew", "desc": "Original score composer" },
+    { "field": "writer", "label": "WRITER", "size": "normal", "prefix": "", "cat": "Crew", "desc": "Lead screenwriter" },
+    { "field": "cinematographer", "label": "CINEMATOGRAPHY", "size": "normal", "prefix": "", "cat": "Crew", "desc": "Director of Photography" },
+    { "field": "castCount", "label": "CAST SIZE", "size": "half", "prefix": "", "cat": "Crew", "desc": "Credited ensemble" },
+    { "field": "runtime", "label": "RUNTIME", "size": "normal", "prefix": "", "cat": "Release", "desc": "Minutes or episodes" },
+    { "field": "decade", "label": "DECADE", "size": "half", "prefix": "", "cat": "Release", "desc": "Release decade" },
+    { "field": "releaseSeason", "label": "RELEASE MONTH", "size": "normal", "prefix": "", "cat": "Release", "desc": "Month & season" },
+    { "field": "seasons", "label": "SEASONS", "size": "half", "prefix": "", "cat": "Release", "desc": "TV / Anime seasons" },
+    { "field": "status", "label": "STATUS", "size": "normal", "prefix": "", "cat": "Release", "desc": "Released / Returning" },
+    { "field": "mediaType", "label": "FORMAT", "size": "half", "prefix": "", "cat": "Release", "desc": "Movie / TV / Anime" },
+    { "field": "franchise", "label": "FRANCHISE", "size": "normal", "prefix": "", "cat": "Trivia", "desc": "Series or Standalone" },
+    { "field": "streamingPlatform", "label": "NETWORK", "size": "normal", "prefix": "", "cat": "Trivia", "desc": "Primary platform" },
+    { "field": "distributor", "label": "DISTRIBUTOR", "size": "normal", "prefix": "", "cat": "Trivia", "desc": "Official distributor" },
+    { "field": "coStudio", "label": "CO-STUDIO", "size": "normal", "prefix": "", "cat": "Trivia", "desc": "Secondary studio" },
+    { "field": "language", "label": "LANGUAGE", "size": "normal", "prefix": "", "cat": "Trivia", "desc": "Original language" },
+    { "field": "spokenLanguages", "label": "SPOKEN LANGS", "size": "wide", "prefix": "", "cat": "Trivia", "desc": "Languages in film" },
+    { "field": "country", "label": "COUNTRY", "size": "half", "prefix": "", "cat": "Trivia", "desc": "Origin country" },
+    { "field": "industry", "label": "INDUSTRY", "size": "normal", "prefix": "", "cat": "Trivia", "desc": "Cinema industry" },
+    { "field": "topTheme", "label": "CORE THEME", "size": "normal", "prefix": "", "cat": "Trivia", "desc": "Signature keyword" }
+  ]
+}
