@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=overlays-content" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>CineSpotle — Guess the Movie, TV Series &amp; Anime</title>
+  <title>Guess That Cinepalette — Movies, TV, Anime, Palettes &amp; 3 Stills</title>
 
   <!-- Google Fonts: Plus Jakarta Sans, Outfit, Inter, Cormorant Garamond, Playfair Display, Cinzel -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -597,8 +597,102 @@ body {
   }
 }
 </style>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <style>
+  /* Dracs Apps Unified Suite Bar (Guess That Cinepalette) */
+  .dracs-suite-bar {
+    position: relative;
+    z-index: 45;
+    width: 100%;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(5, 11, 22, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .dracs-suite-inner {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: 0.45rem 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .dracs-home-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.34rem 0.72rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(125, 211, 252, 0.36);
+    background: rgba(14, 34, 62, 0.72);
+    color: #e0f2fe;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+    white-space: nowrap;
+  }
+  .dracs-home-btn:hover {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: rgba(125, 211, 252, 0.72);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+  .dracs-mode-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .dracs-mode-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.72rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #cbd5e1;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .dracs-mode-tab:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .dracs-mode-tab.is-active {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(52, 211, 153, 0.28));
+    color: #ffffff;
+    border: 1px solid rgba(192, 132, 252, 0.48);
+  }
+</style>
 </head>
 <body class="relative min-h-screen flex flex-col justify-between selection:bg-amber-400/30">
+  <!-- Dracs Apps Unified Suite Bar -->
+  <div class="dracs-suite-bar" role="navigation" aria-label="Dracs Apps & Guess That Cinepalette Modes">
+    <div class="dracs-suite-inner">
+      <a href="https://dracs-apps.pages.dev/" class="dracs-home-btn" aria-label="Back to Dracs Apps homepage">
+        <svg width="20" height="20" viewBox="0 0 40 40" fill="none" aria-hidden="true" style="flex-shrink:0"><path d="M20 4.5L30.5 10.2L34.5 20.5L27.8 32.2L20 36L12.2 32.2L5.5 20.5L9.5 10.2L20 4.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M11.8 12.6L17.2 16.4L20 11L22.8 16.4L28.2 12.6L25.6 21.4L20 29.6L14.4 21.4L11.8 12.6Z" fill="currentColor"/><path d="M16.8 20.2L20 23.8L23.2 20.2L20 18L16.8 20.2Z" fill="#050c18"/><circle cx="20" cy="20.6" r="1.65" fill="#f0f9ff"/></svg>
+        <span>Dracs Apps</span>
+      </a>
+      <div class="dracs-mode-tabs">
+        <a id="dracs-tab-classic" href="index.html" class="dracs-mode-tab is-active" aria-current="page">🎬 Movies, TV &amp; Anime</a>
+        <a id="dracs-tab-palette" href="palette.html#palette" class="dracs-mode-tab">🎨 Color Palette</a>
+        <a id="dracs-tab-stills" href="palette.html#stills" class="dracs-mode-tab">🎞️ 3 Stills</a>
+      </div>
+    </div>
+  </div>
+
   <a href="#guess-search-input" class="skip-link">Skip to game</a>
 
   <!-- Ambient Starfield & Parallax Canvas -->
@@ -644,7 +738,7 @@ body {
           </div>
           <div class="min-w-0">
             <div class="font-display text-base sm:text-xl font-extrabold tracking-tight leading-none truncate">
-              Cine<span class="accent-text neon-text-glow">Spotle</span>
+              Guess That <span class="accent-text neon-text-glow">Cinepalette</span>
             </div>
             <div id="mode-subtitle" class="text-[10px] sm:text-[11px] font-medium mt-0.5 truncate" style="color: var(--text-secondary);">
               Daily Mystery #142
@@ -1060,7 +1154,7 @@ body {
           >
             ✕
           </button>
-          <span class="text-xs font-bold uppercase tracking-widest accent-text">CineSpotle Hub</span>
+          <span class="text-xs font-bold uppercase tracking-widest accent-text">Guess That Cinepalette</span>
         </div>
 
         <nav class="flex flex-col gap-5 text-center">
@@ -1096,9 +1190,10 @@ body {
           OUR OTHER GAMES
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-          <a href="https://songs-cgx.pages.dev/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full border hover:bg-white/10 transition-colors" style="border-color: var(--border-color);">🎵 Songs</a>
-          <a href="https://pokemon-1au.pages.dev/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full border hover:bg-white/10 transition-colors" style="border-color: var(--border-color);">⚡ Pokémon</a>
-          <a href="https://watchthat-d7i.pages.dev/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full border hover:bg-white/10 transition-colors" style="border-color: var(--border-color);">🍿 WatchThat</a>
+          <a href="https://dracs-apps.pages.dev/" class="px-3 py-1.5 rounded-full border hover:bg-white/10 transition-colors" style="border-color: var(--border-color);">🐉 Dracs Apps</a>
+          <a href="palette.html#palette" class="px-3 py-1.5 rounded-full border hover:bg-white/10 transition-colors" style="border-color: var(--border-color);">🎨 Color Palette</a>
+          <a href="https://pokemon-1au.pages.dev/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full border hover:bg-white/10 transition-colors" style="border-color: var(--border-color);">⚡ Who's That Mon</a>
+          <a href="https://wouldwatchthattoo.pages.dev/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-full border hover:bg-white/10 transition-colors" style="border-color: var(--border-color);">🍿 Would Watch That</a>
         </div>
       </div>
     </aside>
@@ -1157,7 +1252,7 @@ body {
             </span>
           </div>
           <p class="text-xs" style="color: var(--text-secondary);">
-            Choose whether CineSpotle queries TMDB, Google AI Search, or both together (instant TMDB card + live Google AI cross-check).
+            Choose whether Guess That Cinepalette queries TMDB, Google AI Search, or both together (instant TMDB card + live Google AI cross-check).
           </p>
           <div id="source-options-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <button
@@ -1550,7 +1645,7 @@ body {
   <div id="modal-stories" class="modal-backdrop fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="modal-box w-full max-w-xl max-h-[85vh] rounded-3xl border flex flex-col overflow-hidden shadow-2xl" style="background: var(--bg-surface-solid); border-color: var(--border-strong);">
       <div class="px-4 sm:px-6 py-4 sm:py-5 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-color);">
-        <h2 class="font-display text-lg sm:text-xl font-extrabold">CineSpotle Stories</h2>
+        <h2 class="font-display text-lg sm:text-xl font-extrabold">Guess That Cinepalette Stories</h2>
         <button type="button" data-close-modal class="w-9 h-9 shrink-0 rounded-full border flex items-center justify-center hover:bg-white/10 cursor-pointer" style="border-color: var(--border-strong);">✕</button>
       </div>
       <div id="stories-list" class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-3"></div>
@@ -1588,7 +1683,7 @@ body {
   <div id="modal-help" class="modal-backdrop fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="modal-box w-full max-w-lg max-h-[85vh] rounded-3xl border flex flex-col overflow-hidden shadow-2xl" style="background: var(--bg-surface-solid); border-color: var(--border-strong);">
       <div class="px-4 sm:px-6 py-4 sm:py-5 border-b flex items-center justify-between gap-2 shrink-0" style="border-color: var(--border-color);">
-        <h2 class="font-display text-lg sm:text-xl font-extrabold">How to Play CineSpotle</h2>
+        <h2 class="font-display text-lg sm:text-xl font-extrabold">How to Play Guess That Cinepalette</h2>
         <button type="button" data-close-modal class="w-9 h-9 shrink-0 rounded-full border flex items-center justify-center hover:bg-white/10 cursor-pointer" style="border-color: var(--border-strong);">✕</button>
       </div>
       <div class="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col gap-3.5 text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);">
@@ -4452,7 +4547,7 @@ Return ONLY valid JSON:
           .join('\n');
 
         const scoreLabel = state.won ? `${state.guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
-        const shareText = `🎬 CineSpotle #${state.dayNumber} (${scoreLabel})\n${rows}\nPlay at CineSpotle!`;
+        const shareText = `🎬 Guess That Cinepalette #${state.dayNumber} (${scoreLabel})\n${rows}\nPlay Guess That Cinepalette on Dracs Apps!`;
 
         copyTextSafely(shareText);
         showToast('📋 Spoiler-free score grid copied to clipboard!');
@@ -4600,7 +4695,7 @@ Return ONLY valid JSON:
           },
           {
             tag: 'STRATEGY GUIDE',
-            title: 'Mastering CineSpotle in Under 5 Guesses',
+            title: 'Mastering Guess That Cinepalette in Under 5 Guesses',
             excerpt: 'Use year arrows, studio monograms, and supporting cast rings to triangulate any film before hints unlock.'
           }
         ];
