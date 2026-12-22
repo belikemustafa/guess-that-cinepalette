@@ -709,6 +709,11 @@ export function renderDeductionView() {
     stackEl.innerHTML = reversed
       .map(({ entry, idx }) => buildGuessCardHtml(entry, idx, idx === dedState.guesses.length - 1, activeTiles))
       .join('');
+    stackEl.querySelectorAll('.studio-logo-img').forEach((img) => {
+      img.addEventListener('error', () => {
+        img.closest('.studio-logo-pill')?.remove();
+      }, { once: true });
+    });
   }
 }
 
@@ -757,12 +762,15 @@ function renderAttrTileHtml(tile, g, ev, safeStudioLogo, statusClass, isHero = f
 
   if (tile.field === 'studio') {
     const logoHtml = safeStudioLogo
-      ? `<img src="${escapeHtml(safeStudioLogo)}" alt="${escapeHtml(res.val)}" class="studio-logo-mark" loading="lazy" />`
-      : `<span class="attr-val">${escapeHtml(res.val)}</span>`;
+      ? `<span class="studio-logo-pill"><img src="${escapeHtml(safeStudioLogo)}" alt="" class="studio-logo-img" loading="lazy" /></span>`
+      : '';
     return `
       <div class="attr-tile attr-tile-studio ${spanClass} ${statusClass(res.status)}" title="${escapeHtml(res.val)}">
         <span class="attr-label">${escapeHtml(tile.label)}</span>
-        <div class="studio-logo-slot">${logoHtml}</div>
+        <div class="studio-tile-content">
+          ${logoHtml}
+          <span class="studio-name-val">${escapeHtml(res.val)}</span>
+        </div>
       </div>
     `;
   }

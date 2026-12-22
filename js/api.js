@@ -27,12 +27,13 @@ export function normalizeTitleKey(s) {
 }
 
 export function isValidTmdbPath(p) {
-  return typeof p === 'string' && /^\/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp)$/i.test(p);
+  return typeof p === 'string' && /^\/[A-Za-z0-9_.-]+\.(?:jpg|jpeg|png|webp|svg)$/i.test(p);
 }
 
 export function tmdbImageUrl(size, path, fallback = '') {
   if (!isValidTmdbPath(path)) return fallback;
-  const safeSize = /^(?:w\d+|original)$/.test(size) ? size : 'w500';
+  const isSvg = /\.svg$/i.test(path);
+  const safeSize = isSvg ? 'original' : /^(?:w\d+|original)$/.test(size) ? size : 'w500';
   return `${TMDB_IMAGE_BASE}/${safeSize}${path}`;
 }
 

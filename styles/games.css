@@ -547,46 +547,57 @@
   opacity: 0.85;
 }
 
-/* Studio Tile with Clean Centered Logo (Inverted crisp white on dark, charcoal on light) */
+/* Studio Tile: Small Crisp Real-Color Logo + Studio Name */
 .attr-tile-studio {
   gap: 4px;
 }
 
-.studio-logo-slot {
+.studio-tile-content {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 24px;
+  gap: 7px;
   max-width: 100%;
-  padding: 0 6px;
+  min-width: 0;
+  padding: 0 4px;
 }
 
-.studio-logo-mark {
-  max-height: 26px;
-  max-width: 104px;
+.studio-logo-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: rgba(250, 248, 244, 0.95);
+  border: 1px solid rgba(20, 18, 15, 0.08);
+  flex-shrink: 0;
+}
+
+.studio-logo-img {
+  max-height: 15px;
+  max-width: 34px;
   width: auto;
   height: auto;
   object-fit: contain;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
+  display: block;
 }
 
-@media (min-width: 480px) {
-  .studio-logo-mark {
-    max-height: 30px;
-    max-width: 124px;
-  }
+.studio-name-val {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
-:root[data-theme='light'] .studio-logo-mark {
-  filter: brightness(0);
-  opacity: 0.84;
-}
-
-@media (prefers-color-scheme: light) {
-  :root[data-theme='system'] .studio-logo-mark {
-    filter: brightness(0);
-    opacity: 0.84;
+@media (min-width: 420px) {
+  .studio-name-val {
+    font-size: 12.5px;
   }
 }
 
