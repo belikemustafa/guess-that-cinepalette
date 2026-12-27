@@ -289,7 +289,7 @@ async function fetchMysteryTarget({ dayNumber, isRandom }) {
 
   const pickIdx = isRandom ? Math.floor(Math.random() * pool.length) : seededIndex(dayNumber * 53 + 11, pool.length);
   const chosen = pool[pickIdx];
-  const mediaHint = endpoint === 'tv' ? (resolvedFormat === 'Anime' ? 'Anime' : 'TV Series') : 'Movie';
+  const mediaHint = endpoint === 'discover/tv' ? (resolvedFormat === 'Anime' ? 'Anime' : 'TV Series') : 'Movie';
   return fetchDeductionProfile(chosen.id, mediaHint, opts);
 }
 

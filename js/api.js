@@ -42,7 +42,9 @@ export function sanitizeImageUrl(rawUrl) {
   try {
     const u = new URL(rawUrl.trim());
     if (u.protocol !== 'https:') return '';
-    if (u.hostname !== 'image.tmdb.org' && !u.hostname.endsWith('.tmdb.org')) return '';
+    if (u.hostname !== 'image.tmdb.org') return '';
+    if (u.username || u.password || u.port) return '';
+    if (!u.pathname.startsWith('/t/p/')) return '';
     return u.href;
   } catch (_e) {
     return '';
@@ -105,14 +107,17 @@ export function matchesIndustryFilter(industry, origLang, originCountries = [], 
 }
 
 export function buildTmdbUrl(endpoint, queryParams = {}, customTmdbKey = '') {
-  const cleanEndpoint = String(endpoint || '').replace(/^\/+/, '');
+  const cleanEndpoint = String(endpoint || '').replace(/^\/+/, '').trim();
+  if (!cleanEndpoint || cleanEndpoint.includes('..') || !/^[A-Za-z0-9/_-]+$/.test(cleanEndpoint)) {
+    throw new Error('Invalid TMDB endpoint');
+  }
   const params = new URLSearchParams();
   Object.entries(queryParams || {}).forEach(([k, v]) => {
     if (v !== undefined && v !== null && String(v) !== '') {
       params.set(k, String(v));
     }
   });
-  const key = sanitizeDisplayText(customTmdbKey, 128);
+  const key = sanitizeDisplayText(customTmdbKey, 128).replace(/\s+/g, '');
   if (key) {
     params.set('api_key', key);
     return `${TMDB_DIRECT_BASE}/${cleanEndpoint}?${params.toString()}`;
@@ -121,16 +126,29 @@ export function buildTmdbUrl(endpoint, queryParams = {}, customTmdbKey = '') {
   return `${TMDB_PROXY_BASE}/${cleanEndpoint}${qs ? `?${qs}` : ''}`;
 }
 
-export async function tmdbFetch(endpoint, queryParams = {}, { tmdbApiKey = '', signal } = {}) {
+export async function tmdbFetch(endpoint, queryParams = {}, { tmdbApiKey = '', signal, timeoutMs = 12000 } = {}) {
   const url = buildTmdbUrl(endpoint, queryParams, tmdbApiKey);
-  const res = await fetch(url, { signal });
-  if (!res.ok) {
-    const err = new Error(`TMDB ${res.status}`);
-    err.status = res.status;
-    err.needsKey = (res.status === 404 || res.status === 503 || res.status === 401) && !tmdbApiKey;
-    throw err;
+  const clampedTimeout = Number.isFinite(Number(timeoutMs)) ? Math.max(1000, Math.min(30000, Number(timeoutMs))) : 12000;
+  let controller = null;
+  let timer = null;
+  let fetchSignal = signal;
+  if (!fetchSignal) {
+    controller = new AbortController();
+    fetchSignal = controller.signal;
+    timer = setTimeout(() => controller.abort(), clampedTimeout);
   }
-  return res.json();
+  try {
+    const res = await fetch(url, { signal: fetchSignal });
+    if (!res.ok) {
+      const err = new Error(`TMDB ${res.status}`);
+      err.status = res.status;
+      err.needsKey = (res.status === 404 || res.status === 503 || res.status === 401) && !tmdbApiKey;
+      throw err;
+    }
+    return await res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function extractCertification(detail, isTv) {
@@ -500,7 +518,7 @@ export async function searchTmdbMovies(query, opts = {}) {
  * Unified Gemini 2.5 Flash helper. Always gated on an explicit user-saved Gemini key.
  */
 export async function callGemini(prompt, { geminiApiKey = '', systemInstruction = '', useSearch = false, timeoutMs = 8000 } = {}) {
-  const key = sanitizeDisplayText(geminiApiKey, 128);
+  const key = sanitizeDisplayText(geminiApiKey, 128).replace(/\s+/g, '');
   if (!key) return null;
 
   const body = {
@@ -513,14 +531,18 @@ export async function callGemini(prompt, { geminiApiKey = '', systemInstruction 
     body.tools = [{ google_search: {} }];
   }
 
+  const clampedTimeout = Number.isFinite(Number(timeoutMs)) ? Math.max(1000, Math.min(30000, Number(timeoutMs))) : 8000;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), clampedTimeout);
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': key,
+        },
         body: JSON.stringify(body),
         signal: controller.signal,
       }

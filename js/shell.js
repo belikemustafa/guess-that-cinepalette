@@ -2,7 +2,7 @@
    Unified Header, Swipeable Sidebar Controller, Context Strip, Stats & Help
    ========================================================================== */
 
-import { applyThemePreference, saveAppState } from './state.js';
+import { applyThemePreference, sanitizeDisplayText, saveAppState } from './state.js';
 import { escapeHtml } from './api.js';
 import { initSwipeDrawer, openDialog, showToast } from './ui.js';
 
@@ -235,8 +235,8 @@ export function initShell({ appState, config, poolsConfig, callbacks }) {
   document.getElementById('sidebar-save-keys-btn')?.addEventListener('click', () => {
     const tmdbIn = document.getElementById('sidebar-tmdb-key');
     const gemIn = document.getElementById('sidebar-gemini-key');
-    appState.prefs.tmdbApiKey = (tmdbIn?.value || '').trim();
-    appState.prefs.geminiApiKey = (gemIn?.value || '').trim();
+    appState.prefs.tmdbApiKey = sanitizeDisplayText(tmdbIn?.value || '', 128).replace(/\s+/g, '');
+    appState.prefs.geminiApiKey = sanitizeDisplayText(gemIn?.value || '', 128).replace(/\s+/g, '');
     if (!appState.prefs.geminiApiKey) appState.prefs.enhanceWithAI = false;
     saveAppState(appState);
     syncSidebarValues(appState);
@@ -370,12 +370,21 @@ export function syncSidebarValues(appState) {
   if (aiKeyWarn) aiKeyWarn.classList.toggle('hidden', Boolean(p.geminiApiKey));
 }
 
-export function updateSidebarDailyMeta({ label, active, dotsHtml = '' }) {
+const ALLOWED_DAILY_DOT_CLASSES = new Set(['is-clean', 'is-hint', 'is-miss', 'is-current']);
+
+export function updateSidebarDailyMeta({ label, active, dots = null }) {
   const lbl = document.getElementById('sidebar-daily-label');
   const meta = document.getElementById('sidebar-daily-meta');
-  if (lbl) lbl.textContent = label;
+  if (lbl) lbl.textContent = String(label || '');
   if (meta) {
-    meta.innerHTML = dotsHtml || `<span class="mono">${active ? 'ON' : 'OFF'}</span>`;
+    if (Array.isArray(dots) && dots.length) {
+      meta.innerHTML = `<span class="daily-dots">${dots
+        .slice(0, 10)
+        .map((cls) => `<span class="daily-dot ${ALLOWED_DAILY_DOT_CLASSES.has(cls) ? cls : ''}"></span>`)
+        .join('')}</span>`;
+    } else {
+      meta.innerHTML = `<span class="mono">${active ? 'ON' : 'OFF'}</span>`;
+    }
   }
 }
 
@@ -397,7 +406,7 @@ export function renderContextStrip(cfg) {
   }
 
   strip.classList.remove('hidden');
-  textEl.innerHTML = cfg.html || escapeHtml(cfg.text);
+  textEl.textContent = String(cfg.text);
   if (cfg.actionLabel && typeof cfg.onAction === 'function') {
     actionBtn.textContent = cfg.actionLabel;
     actionBtn.classList.remove('hidden');

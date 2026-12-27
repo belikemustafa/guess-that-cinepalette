@@ -88,101 +88,115 @@ export async function copyText(text, successMsg = 'Copied to clipboard') {
 }
 
 /**
- * Native <dialog> swipe-to-close drawer with Baseline fallbacks:
- * - scroll-snap horizontal swipe dismissal on phones
- * - @supports (animation-timeline: scroll()) backdrop fade + JS scroll listener fallback
- * - scroll-initial-target fallback via jump-scroll + double rAF
+ * Native <dialog> swipe-to-close navigation drawer:
+ * - Touch drag left on the sheet smoothly tracks the finger and dismisses past threshold
+ * - Click outside, Close button, or Escape dismiss cleanly
+ * - Immune to scrollIntoView / <select> focus snapping the drawer closed
  */
 export function initSwipeDrawer(drawer, openBtn, closeBtn) {
-  if (!drawer || !openBtn) return { open() {}, close() {} };
-  const scroller = drawer.querySelector('.drawer-scroller');
+  if (!drawer || !openBtn) return { open() {}, close() {}, isOpen: () => false };
   const sheet = drawer.querySelector('.drawer-sheet');
-  let isOpen = false;
-  let isOpening = false;
+  let closeTimer = null;
 
-  const supportsAnimTimeline =
-    typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline: scroll()');
-  const supportsInitialTarget =
-    typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('scroll-initial-target', 'nearest');
-
-  if (!supportsAnimTimeline && scroller && sheet) {
-    scroller.addEventListener(
-      'scroll',
-      () => {
-        const w = sheet.offsetWidth || 1;
-        const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / w));
-        drawer.style.setProperty('--drawer-backdrop', String(ratio));
-      },
-      { passive: true }
-    );
+  function resetSheetInlineStyle() {
+    if (!sheet) return;
+    sheet.classList.remove('is-dragging');
+    sheet.style.transform = '';
+    drawer.style.setProperty('--drawer-backdrop', '1');
   }
 
   function finishClose() {
+    clearTimeout(closeTimer);
+    closeTimer = null;
+    drawer.classList.remove('is-closing');
+    resetSheetInlineStyle();
     if (!drawer.open) return;
-    isOpen = false;
-    isOpening = false;
     drawer.close();
     openBtn.setAttribute('aria-expanded', 'false');
   }
 
-  async function open() {
+  function open() {
     if (drawer.open) return;
-    isOpening = true;
+    clearTimeout(closeTimer);
+    drawer.classList.remove('is-closing');
+    resetSheetInlineStyle();
     drawer.showModal();
     openBtn.setAttribute('aria-expanded', 'true');
-
-    if (scroller) {
-      if (!supportsInitialTarget) {
-        scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' });
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      }
-      if (!supportsAnimTimeline) {
-        drawer.style.setProperty('--drawer-backdrop', '1');
-      }
-      scroller.scrollTo({ left: 0, behavior: 'auto' });
-    }
-    isOpen = true;
-    setTimeout(() => {
-      isOpening = false;
-    }, 280);
   }
 
   function close() {
     if (!drawer.open) return;
-    if (!scroller) {
-      finishClose();
-      return;
-    }
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
+    if (reduced || !sheet) {
       finishClose();
       return;
     }
-    scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' });
-    // Safety fallback if scroll snap doesn't trigger intersection immediately
-    setTimeout(() => {
-      if (drawer.open && scroller.scrollLeft >= (sheet?.offsetWidth || 200) - 4) {
-        finishClose();
-      }
-    }, 360);
+    resetSheetInlineStyle();
+    drawer.classList.add('is-closing');
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(finishClose, 210);
   }
 
-  if (sheet && 'IntersectionObserver' in window) {
-    const visibleThreshold = Math.min(0.05, 1 / Math.max(320, window.innerWidth));
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries.at(-1);
-        if (!entry || !drawer.open) return;
-        if (entry.intersectionRatio < visibleThreshold && !isOpening) {
-          finishClose();
-        } else if (entry.intersectionRatio >= 0.98) {
-          isOpen = true;
-          isOpening = false;
+  // Touch swipe-to-close on mobile without horizontal overflow scroll container
+  if (sheet) {
+    let startX = 0;
+    let startY = 0;
+    let currentDx = 0;
+    let dragging = false;
+    let lockedAxis = null; // 'x' | 'y'
+
+    sheet.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1 || drawer.classList.contains('is-closing')) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        currentDx = 0;
+        dragging = false;
+        lockedAxis = null;
+      },
+      { passive: true }
+    );
+
+    sheet.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length !== 1 || lockedAxis === 'y') return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (!lockedAxis) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          lockedAxis = Math.abs(dx) > Math.abs(dy) && dx < 0 ? 'x' : 'y';
+          if (lockedAxis !== 'x') return;
+          dragging = true;
+          sheet.classList.add('is-dragging');
+        }
+        if (dragging) {
+          currentDx = Math.min(0, dx);
+          const w = sheet.offsetWidth || 300;
+          sheet.style.transform = `translateX(${currentDx}px)`;
+          drawer.style.setProperty('--drawer-backdrop', String(Math.max(0, 1 + currentDx / w)));
         }
       },
-      { root: drawer, threshold: [visibleThreshold, 0.99] }
+      { passive: true }
     );
-    observer.observe(sheet);
+
+    const endTouch = () => {
+      if (!dragging) return;
+      dragging = false;
+      sheet.classList.remove('is-dragging');
+      const w = sheet.offsetWidth || 300;
+      if (Math.abs(currentDx) > w * 0.28) {
+        close();
+      } else {
+        resetSheetInlineStyle();
+      }
+      currentDx = 0;
+      lockedAxis = null;
+    };
+
+    sheet.addEventListener('touchend', endTouch, { passive: true });
+    sheet.addEventListener('touchcancel', endTouch, { passive: true });
   }
 
   openBtn.addEventListener('click', open);
@@ -201,7 +215,7 @@ export function initSwipeDrawer(drawer, openBtn, closeBtn) {
     }
   });
 
-  return { open, close, isOpen: () => isOpen && drawer.open };
+  return { open, close, isOpen: () => drawer.open && !drawer.classList.contains('is-closing') };
 }
 
 /**

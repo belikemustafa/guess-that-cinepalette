@@ -196,16 +196,25 @@ textarea {
   justify-content: center;
   color: var(--text-secondary);
   flex-shrink: 0;
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.icon-btn:hover {
+@media (hover: hover) {
+  .icon-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+}
+
+.icon-btn:active:not(:disabled) {
   background: var(--surface-2);
   color: var(--text);
 }
 
-.icon-btn:active {
-  transform: scale(0.95);
+@media (prefers-reduced-motion: no-preference) {
+  .icon-btn:active:not(:disabled) {
+    transform: scale(0.94);
+  }
 }
 
 .brand-btn {
@@ -254,7 +263,7 @@ textarea {
   font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease);
+  transition: color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
 @media (min-width: 400px) {
@@ -264,8 +273,16 @@ textarea {
   }
 }
 
-.mode-tab:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .mode-tab:hover {
+    color: var(--text);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mode-tab:active {
+    transform: scale(0.97);
+  }
 }
 
 .mode-tab[aria-current='page'],
@@ -345,11 +362,23 @@ textarea {
   font-size: 12px;
   font-weight: 600;
   color: var(--accent);
-  transition: background-color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.context-strip-action:hover {
+@media (hover: hover) {
+  .context-strip-action:hover {
+    background: var(--accent-soft);
+  }
+}
+
+.context-strip-action:active {
   background: var(--accent-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .context-strip-action:active {
+    transform: scale(0.96);
+  }
 }
 
 /* ==========================================================================
@@ -369,16 +398,24 @@ textarea {
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text);
-  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.98);
+  background: var(--surface-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn:active:not(:disabled) {
+    transform: scale(0.975);
+  }
 }
 
 .btn-primary {
@@ -387,7 +424,14 @@ textarea {
   color: var(--accent-ink);
 }
 
-.btn-primary:hover:not(:disabled) {
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+}
+
+.btn-primary:active:not(:disabled) {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
@@ -414,10 +458,22 @@ textarea {
   font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.btn-text:hover:not(:disabled) {
+@media (hover: hover) {
+  .btn-text:hover:not(:disabled) {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  .btn-text.is-danger:hover:not(:disabled) {
+    color: var(--danger-text);
+    background: var(--danger-bg);
+  }
+}
+
+.btn-text:active:not(:disabled) {
   color: var(--text);
   background: var(--surface-2);
 }
@@ -426,9 +482,15 @@ textarea {
   color: var(--accent);
 }
 
-.btn-text.is-danger:hover:not(:disabled) {
+.btn-text.is-danger:active:not(:disabled) {
   color: var(--danger-text);
   background: var(--danger-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-text:active:not(:disabled) {
+    transform: scale(0.96);
+  }
 }
 
 .field-input,
@@ -485,11 +547,19 @@ textarea {
   color: var(--text-secondary);
   text-align: center;
   white-space: nowrap;
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.segmented-btn:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .segmented-btn:hover {
+    color: var(--text);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segmented-btn:active {
+    transform: scale(0.97);
+  }
 }
 
 .segmented-btn.is-active,
@@ -533,92 +603,86 @@ textarea {
 }
 
 /* ==========================================================================
-   Native <dialog> Swipe-to-Close Navigation Sidebar (Modern Web Guidance)
+   Native <dialog> Swipe-to-Close Navigation Sidebar
    ========================================================================== */
 
 .drawer {
   --drawer-width: min(20.5rem, 84dvw, calc(100dvw - 44px));
-  --drawer-backdrop: 0;
+  --drawer-backdrop: 1;
   inset: 0;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: 100%;
   max-width: none;
   max-height: none;
   margin: 0;
   padding: 0;
   background: transparent;
   border: 0;
-  overflow: visible;
+  overflow: hidden;
   color: var(--text);
 }
 
 .drawer::backdrop {
   background: #000;
   opacity: calc(var(--drawer-backdrop) * 0.58);
+  transition: opacity 200ms var(--ease);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
+.drawer.is-closing::backdrop {
+  opacity: 0;
+}
+
 .drawer-scroller {
   position: relative;
-  display: grid;
-  grid-template-columns: var(--drawer-width) 100%;
-  overflow-x: scroll;
-  overscroll-behavior: none;
-  scrollbar-width: none;
-  scroll-snap-type: x mandatory;
-}
-
-.drawer-scroller::-webkit-scrollbar {
-  display: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .drawer-scroller {
-    scroll-behavior: smooth;
-  }
-}
-
-.drawer-scroller::after {
-  content: '';
-  scroll-snap-align: end;
-  scroll-initial-target: nearest;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .drawer-sheet {
   display: flex;
   flex-direction: column;
+  width: var(--drawer-width);
   height: 100svh;
   background: var(--surface);
   border-right: 1px solid var(--border-strong);
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  scroll-snap-align: start;
   padding-top: env(safe-area-inset-top);
   padding-bottom: max(18px, env(safe-area-inset-bottom));
+  transition: transform 200ms var(--ease);
 }
 
-@supports (animation-timeline: scroll()) {
-  .drawer {
-    timeline-scope: --drawer-fade;
-    animation: fade-drawer-backdrop linear both;
-    animation-timeline: --drawer-fade;
-  }
+.drawer-sheet.is-dragging {
+  transition: none;
+}
 
-  .drawer-scroller {
-    scroll-timeline: --drawer-fade x;
-  }
+.drawer.is-closing .drawer-sheet {
+  transform: translateX(-100%);
+}
 
-  @property --drawer-backdrop {
-    syntax: '<number>';
-    inherits: true;
-    initial-value: 0;
+@media (prefers-reduced-motion: no-preference) {
+  .drawer[open] .drawer-sheet {
+    animation: drawerSlideIn 200ms var(--ease) both;
   }
+}
 
-  @keyframes fade-drawer-backdrop {
-    0% { --drawer-backdrop: 1; }
-    100% { --drawer-backdrop: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer::backdrop,
+  .drawer-sheet {
+    transition: none;
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 
@@ -680,11 +744,23 @@ textarea {
   font-weight: 500;
   color: var(--text);
   text-align: left;
-  transition: background-color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.drawer-item:hover {
+@media (hover: hover) {
+  .drawer-item:hover {
+    background: var(--surface-2);
+  }
+}
+
+.drawer-item:active {
   background: var(--surface-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-item:active {
+    transform: scale(0.985);
+  }
 }
 
 .drawer-item-left {
@@ -752,7 +828,7 @@ textarea {
   height: 20px;
   border-radius: 50%;
   background: var(--text-secondary);
-  transition: transform var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+  transition: transform var(--dur-med) var(--ease-spring), background-color var(--dur-fast) var(--ease);
 }
 
 .switch-btn[aria-checked='true'] {
@@ -813,8 +889,10 @@ textarea {
   transition: color var(--dur-fast) var(--ease);
 }
 
-.dracs-back-link:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .dracs-back-link:hover {
+    color: var(--text);
+  }
 }
 
 /* Style Chips inside Sidebar */
@@ -834,12 +912,20 @@ textarea {
   font-weight: 500;
   color: var(--text-secondary);
   text-align: left;
-  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
 }
 
-.style-chip:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .style-chip:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .style-chip:active {
+    transform: scale(0.97);
+  }
 }
 
 .style-chip.is-active {
@@ -864,6 +950,20 @@ textarea {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-secondary);
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), transform var(--dur-press) var(--ease);
+}
+
+@media (hover: hover) {
+  .preset-chip:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .preset-chip:active {
+    transform: scale(0.95);
+  }
 }
 
 .preset-chip.is-active {
@@ -992,7 +1092,7 @@ dialog.lightbox-dialog::backdrop {
   position: fixed;
   left: 50%;
   bottom: max(18px, env(safe-area-inset-bottom));
-  transform: translate(-50%, 10px);
+  transform: translate(-50%, 0);
   z-index: 80;
   max-width: calc(100vw - 28px);
   padding: 10px 16px;
@@ -1005,7 +1105,14 @@ dialog.lightbox-dialog::backdrop {
   box-shadow: var(--shadow-lg);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--dur-med) var(--ease), transform var(--dur-med) var(--ease);
+  transition: opacity var(--dur-med) var(--ease);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    transform: translate(-50%, 10px);
+    transition: opacity var(--dur-med) var(--ease), transform var(--dur-med) var(--ease);
+  }
 }
 
 .toast.is-visible {
@@ -1013,14 +1120,14 @@ dialog.lightbox-dialog::backdrop {
   transform: translate(-50%, 0);
 }
 
-/* Reduced Motion */
+/* Reduced Motion: disable spatial/transform motion & smooth scrolling while preserving color/opacity feedback */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html,
+  .drawer-scroller {
+    scroll-behavior: auto;
+  }
+
+  .switch-btn::after {
+    transition: background-color var(--dur-fast) var(--ease);
   }
 }

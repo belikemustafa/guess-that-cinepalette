@@ -15,6 +15,7 @@ import {
   isValidTmdbPath,
   classifyIndustry,
   buildTmdbUrl,
+  callGemini,
   parseDeductionProfile,
 } from '../js/api.js';
 
@@ -118,6 +119,9 @@ test('API sanitizers and URL builder block XSS and untrusted domains', () => {
   assert.equal(escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
   assert.equal(sanitizeImageUrl('https://evil.com/x.jpg'), '');
   assert.equal(sanitizeImageUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeImageUrl('https://evil.tmdb.org/t/p/w500/abc.jpg'), '');
+  assert.equal(sanitizeImageUrl('https://image.tmdb.org/not-images/abc.jpg'), '');
+  assert.equal(sanitizeImageUrl('https://user:pass@image.tmdb.org/t/p/w500/abc.jpg'), '');
   assert.equal(sanitizeImageUrl('https://image.tmdb.org/t/p/w500/abc.jpg'), 'https://image.tmdb.org/t/p/w500/abc.jpg');
   assert.equal(sanitizeHexColor('#abcdef'), '#ABCDEF');
   assert.equal(sanitizeHexColor('red; background:url(x)'), '#26262B');
@@ -127,6 +131,8 @@ test('API sanitizers and URL builder block XSS and untrusted domains', () => {
   assert.equal(classifyIndustry('kn', ['IN'], 15), 'Kannada');
   assert.equal(buildTmdbUrl('search/movie', { query: 'Dune' }), '/api/tmdb/search/movie?query=Dune');
   assert.match(buildTmdbUrl('search/movie', { query: 'Dune' }, 'MYKEY'), /^https:\/\/api\.themoviedb\.org\/3\/search\/movie\?query=Dune&api_key=MYKEY$/);
+  assert.throws(() => buildTmdbUrl('../account'), /Invalid TMDB endpoint/);
+  assert.throws(() => buildTmdbUrl('https://evil.example/x'), /Invalid TMDB endpoint/);
 });
 
 test('loadAppState auto-upgrades legacy 6-tile default order to 5-tile poster-aligned layout', () => {
@@ -183,5 +189,27 @@ test('parseDeductionProfile extracts studio logo URL and circular cast/crew phot
   assert.equal(profile.leadActor.photoUrl, 'https://image.tmdb.org/t/p/w185/leo.jpg');
   assert.equal(profile.supportingCast[0].photoUrl, 'https://image.tmdb.org/t/p/w185/jgl.jpg');
   assert.equal(profile.supportingCast[1].photoUrl, 'https://image.tmdb.org/t/p/w185/hardy.jpg');
+});
+
+test('callGemini sends API key via x-goog-api-key header instead of URL query parameter', async () => {
+  const origFetch = globalThis.fetch;
+  let capturedUrl = '';
+  let capturedHeaders = null;
+  try {
+    globalThis.fetch = async (url, init) => {
+      capturedUrl = String(url);
+      capturedHeaders = init?.headers || {};
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Moody neon rain.' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+    const out = await callGemini('Give a clue', { geminiApiKey: 'AIzaTestSecret123', timeoutMs: 0 });
+    assert.equal(out, 'Moody neon rain.');
+    assert.doesNotMatch(capturedUrl, /key=/);
+    assert.equal(capturedHeaders['x-goog-api-key'], 'AIzaTestSecret123');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
 

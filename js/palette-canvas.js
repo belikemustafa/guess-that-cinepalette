@@ -435,10 +435,10 @@ export function renderDominantSwatches(container, swatches) {
   if (!container) return;
   container.innerHTML = (swatches || [])
     .slice(0, 5)
-    .map((raw) => {
+    .map((raw, idx) => {
       const hex = sanitizeHexColor(raw);
       return `
-        <button type="button" class="swatch-chip" aria-label="Dominant color ${hex}">
+        <button type="button" class="swatch-chip" style="--swatch-i:${idx}" aria-label="Dominant color ${hex}">
           <span class="swatch-dot" style="background:${hex}"></span>
           <span class="swatch-hex">${hex}</span>
         </button>

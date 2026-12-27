@@ -886,10 +886,17 @@ function renderStillsStage() {
     if (img) {
       const url = activePath ? tmdbImageUrl('w1280', activePath) : '';
       if (url) {
-        img.src = url;
+        const changed = img.getAttribute('src') !== url;
+        if (changed) {
+          img.classList.remove('is-entering');
+          img.src = url;
+          void img.offsetWidth;
+          img.classList.add('is-entering');
+        }
         img.classList.remove('hidden');
       } else {
         img.removeAttribute('src');
+        img.classList.remove('is-entering');
         img.classList.add('hidden');
       }
       img.style.setProperty('--still-focal', focal);
@@ -1537,16 +1544,15 @@ function shareChallengeScorecard() {
 function syncScreeningContextAndSidebar() {
   if (!hooksRef) return;
   const track = scr.dailyTracks[scr.activeMode];
-  const dotsHtml = `<span class="daily-dots">${Array.from({ length: 5 }, (_, i) => {
+  const dots = Array.from({ length: 5 }, (_, i) => {
     const r = track.results[i];
-    const cls = r ? (r.emoji === '🟩' ? 'is-clean' : r.emoji === '🟨' ? 'is-hint' : 'is-miss') : scr.dailyActive && i === track.index ? 'is-current' : '';
-    return `<span class="daily-dot ${cls}"></span>`;
-  }).join('')}</span>`;
+    return r ? (r.emoji === '🟩' ? 'is-clean' : r.emoji === '🟨' ? 'is-hint' : 'is-miss') : scr.dailyActive && i === track.index ? 'is-current' : '';
+  });
 
   hooksRef.updateSidebarDailyMeta({
     label: 'Daily 5 Screening',
     active: scr.dailyActive,
-    dotsHtml,
+    dots,
   });
 
   if (scr.challengeSession) {
